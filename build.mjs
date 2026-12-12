@@ -346,6 +346,50 @@ function stampPartials(projects) {
   walk(ROOT);
 }
 
+/* Último paso: relativizar URLs internas absolutas (href, src, data-src,
+   srcset, url() en estilos inline) según la profundidad de cada página.
+   Así el sitio funciona igual en dominio raíz (apolograma.com) que en
+   subdirectorio de GitHub Pages (…github.io/Apolograma/). Las meta og:*
+   absolutas a https://apolograma.com se conservan (crawlers/WhatsApp). */
+function relativizeUrls() {
+  const skipDirs = new Set(['templates', 'node_modules', '.git']);
+  let changed = 0;
+  const walk = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, ent.name);
+      if (ent.isDirectory()) {
+        if (!skipDirs.has(ent.name)) walk(p);
+        continue;
+      }
+      if (!ent.name.endsWith('.html')) continue;
+      const rel = path.relative(ROOT, p).split(path.sep).join('/');
+      const depth = rel.includes('/') ? rel.split('/').length - 1 : 0;
+      const prefix = '../'.repeat(depth);
+      let t = fs.readFileSync(p, 'utf8');
+      const before = t;
+      const toRel = (u) => prefix + u.replace(/^\//, '');
+      // href/src/data-src/data-img/poster="…"
+      t = t.replace(/\b(href|src|data-src|data-img|poster)="(\/[^"]*)"/g,
+        (m, attr, u) => (u.startsWith('//') ? m : `${attr}="${toRel(u)}"`));
+      t = t.replace(/\b(href|src|data-src|data-img|poster)='(\/[^']*)'/g,
+        (m, attr, u) => (u.startsWith('//') ? m : `${attr}='${toRel(u)}'`));
+      // srcset="url1 800w, url2 1600w"
+      t = t.replace(/\bsrcset="([^"]*)"/g, (m, val) =>
+        'srcset="' + val.replace(/(^|,\s*)(\/[^\s,]+)/g, (mm, pre, u) =>
+          u.startsWith('//') ? mm : pre + toRel(u)) + '"');
+      // url(/…) en estilos inline
+      t = t.replace(/url\(\s*(['"]?)(\/[^'")]+)\1\s*\)/g,
+        (m, q, u) => (u.startsWith('//') ? m : `url(${q}${toRel(u)}${q})`));
+      if (t !== before) {
+        fs.writeFileSync(p, t);
+        changed++;
+      }
+    }
+  };
+  walk(ROOT);
+  console.log(`urls relativizadas en ${changed} paginas (profundidad por pagina).`);
+}
+
 const projects = loadProjects();
 console.log(`proyectos en datos: ${projects.length}`);
 projects.forEach((p, i) => {
@@ -364,4 +408,5 @@ updateMapa(projects);
 updateSitemap(projects);
 stampPartials(projects);
 applySocialLinks();
+relativizeUrls();
 console.log('home, mapa, sitemap y enlaces sociales actualizados.');

@@ -1221,8 +1221,7 @@ function init() {
     // normal, en que el canvas la tapa por completo).
     const heroBg = document.getElementById('hero-bg-image');
     if (heroBg) {
-      heroBg.style.backgroundImage =
-        "url('/wp-content/uploads/behance/apolograma/01.webp')";
+      heroBg.style.backgroundImage = `url("${new URL('wp-content/uploads/behance/apolograma/01.webp', document.baseURI)}")`;
     }
     return;
   }

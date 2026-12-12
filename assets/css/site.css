@@ -119,6 +119,17 @@ textarea:focus-visible {
   visibility: hidden;
   pointer-events: none;
 }
+/* Sin residuo de fundido a negro: el tema atenúa el body/ main al entrar
+   (opacity animada), lo que oscurecía también nuestro overlay octogonal
+   durante ~0.5s tras cada navegación. Con la transición octogonal manda
+   el overlay, no el fundido del tema. */
+html[data-apg-variant='octo'] body {
+  opacity: 1 !important;
+  transition: none !important;
+}
+html[data-apg-variant='octo'] #main {
+  opacity: 1 !important;
+}
 .apg-panel {
   flex: 1;
   background: #0a0a0a;

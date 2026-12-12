@@ -130,6 +130,14 @@ html[data-apg-variant='octo'] body {
 html[data-apg-variant='octo'] #main {
   opacity: 1 !important;
 }
+/* Nada de fundidos de entrada del tema en heroes: visibles desde el primer
+   frame (bajo el overlay octogonal, que es la única transición). */
+html[data-apg-variant='octo'] #hero-bg-image,
+html[data-apg-variant='octo'] .hero-title,
+html[data-apg-variant='octo'] .hero-subtitle,
+html[data-apg-variant='octo'] #hero-caption {
+  opacity: 1 !important;
+}
 .apg-panel {
   flex: 1;
   background: #0a0a0a;

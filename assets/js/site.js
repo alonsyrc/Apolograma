@@ -76,6 +76,10 @@
 
   var ptBusy = false;
   var ptNavTimer = null;
+  var entryDone = false;
+  var entering = false;
+  var entryTimer = null;
+  var finishEntry = null;
   var overlay = null;
   if (!prefersReducedMotion) {
     overlay = document.createElement('div');
@@ -271,7 +275,13 @@
         if (!url.hash || url.hash === window.location.hash) e.preventDefault();
         return;
       }
-      if (!overlay || prefersReducedMotion || ptBusy) return;
+      // Clic durante una salida ya en curso: se traga (sin esto, el defecto
+      // del navegador navegaba al instante y ganaba al temporizador).
+      if (ptBusy) { e.preventDefault(); return; }
+      if (!overlay || prefersReducedMotion) return;
+      // Clic durante la entrada: se termina la entrada al instante y se
+      // sale limpio (sin timers viejos escondiendo el overlay a mitad).
+      if (entering && finishEntry) finishEntry();
       e.preventDefault();
       ptBusy = true;
       document.documentElement.setAttribute('data-apg-variant', pickVariant());
@@ -285,18 +295,24 @@
 
   if (overlay) {
     document.documentElement.classList.add('apg-init');
-    var entryDone = false;
-    function enterReveal() {
-      if (entryDone) return;
+    finishEntry = function () {
+      if (entryTimer) {
+        window.clearTimeout(entryTimer);
+        entryTimer = null;
+      }
+      document.body.classList.remove('apg-exit');
+      document.documentElement.classList.remove('apg-init');
+      overlay.style.display = 'none';
+      ptBusy = false;
+      entering = false;
       entryDone = true;
+    };
+    function enterReveal() {
+      if (entryDone || entering) return;
+      entering = true;
       requestAnimationFrame(function () {
         document.body.classList.add('apg-exit');
-        window.setTimeout(function () {
-          document.body.classList.remove('apg-exit');
-          document.documentElement.classList.remove('apg-init');
-          overlay.style.display = 'none';
-          ptBusy = false;
-        }, 1150);
+        entryTimer = window.setTimeout(finishEntry, 1150);
       });
     }
     // El preloader del tema va por encima (z-index 800 > 700): revelamos
@@ -339,6 +355,7 @@
       overlay.style.display = 'flex';
       ptBusy = false;
       entryDone = false;
+      entering = false;
       enterReveal();
     });
   }

@@ -130,6 +130,11 @@ html[data-apg-variant='octo'] body {
 html[data-apg-variant='octo'] #main {
   opacity: 1 !important;
 }
+/* Fondo para #main: evita que el fondo negro del body se vea durante
+   el efecto rubber-band al hacer scroll más allá del límite inferior. */
+#main {
+  background-color: #0a0a0a;
+}
 /* Nada de fundidos de entrada del tema en heroes: visibles desde el primer
    frame (bajo el overlay octogonal, que es la única transición). */
 html[data-apg-variant='octo'] #hero-bg-image,

@@ -257,7 +257,6 @@
 
   document.querySelectorAll('a[href]').forEach(function (a) {
     a.addEventListener('click', function (e) {
-      if (!overlay || prefersReducedMotion || ptBusy) return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       if (a.target === '_blank' || a.hasAttribute('download')) return;
       var href = a.getAttribute('href');
@@ -265,7 +264,14 @@
       var url;
       try { url = new URL(href, window.location.href); } catch (err) { return; }
       if (url.origin !== window.location.origin) return;
-      if (normPath(url.pathname) === normPath(window.location.pathname)) return;
+      // Misma página (p. ej. «Acerca de» estando en Acerca): sin transición
+      // ni recarga — el clic no hace nada. Con hash distinto se deja el
+      // salto de ancla nativo.
+      if (normPath(url.pathname) === normPath(window.location.pathname)) {
+        if (!url.hash || url.hash === window.location.hash) e.preventDefault();
+        return;
+      }
+      if (!overlay || prefersReducedMotion || ptBusy) return;
       e.preventDefault();
       ptBusy = true;
       document.documentElement.setAttribute('data-apg-variant', pickVariant());

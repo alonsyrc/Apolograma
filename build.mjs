@@ -367,7 +367,10 @@ function relativizeUrls() {
       const prefix = '../'.repeat(depth);
       let t = fs.readFileSync(p, 'utf8');
       const before = t;
-      const toRel = (u) => prefix + u.replace(/^\//, '');
+      const toRel = (u) => {
+        const rel = u.replace(/^\//, '');
+        return rel === '' ? prefix || './' : prefix + rel;
+      };
       // href/src/data-src/data-img/poster="…"
       t = t.replace(/\b(href|src|data-src|data-img|poster)="(\/[^"]*)"/g,
         (m, attr, u) => (u.startsWith('//') ? m : `${attr}="${toRel(u)}"`));

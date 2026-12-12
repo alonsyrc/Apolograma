@@ -75,6 +75,7 @@
   document.documentElement.setAttribute('data-apg-variant', pickVariant());
 
   var ptBusy = false;
+  var ptNavTimer = null;
   var overlay = null;
   if (!prefersReducedMotion) {
     overlay = document.createElement('div');
@@ -272,7 +273,7 @@
       document.body.classList.add('apg-enter');
       void overlay.offsetWidth;
       document.body.classList.add('apg-covered');
-      window.setTimeout(function () { window.location.href = href; }, 1500);
+      ptNavTimer = window.setTimeout(function () { window.location.href = href; }, 1500);
     });
   });
 
@@ -309,6 +310,20 @@
         enterReveal();
       }
     }, 120);
+
+    // Back/Forward con restauración desde bfcache: la página vuelve tal cual
+    // quedó al salir (overlay cubierto, ptBusy activo…), sin transición.
+    // Se limpia ese estado y se reproduce la entrada octogonal.
+    window.addEventListener('pageshow', function (e) {
+      if (!e.persisted) return;
+      window.clearTimeout(ptNavTimer);
+      document.body.classList.remove('apg-enter', 'apg-covered', 'apg-exit');
+      document.documentElement.classList.add('apg-init');
+      overlay.style.display = 'flex';
+      ptBusy = false;
+      entryDone = false;
+      enterReveal();
+    });
   }
 
   /* Rubber-band: el tema mueve .scroll-content (scroll virtual); nosotros

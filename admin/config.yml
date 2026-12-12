@@ -1,8 +1,8 @@
 # Sveltia CMS — configuración del panel en /admin/
-# IMPORTANTE: reemplaza TU-USUARIO/TU-REPO por tu repositorio (formato owner/repo).
+# Repo de despliegue (GitHub Pages): alonsyrc/Apolograma · rama main.
 backend:
   name: github
-  repo: TU-USUARIO/TU-REPO
+  repo: alonsyrc/Apolograma
   branch: main
 
 media_folder: wp-content/uploads/cms

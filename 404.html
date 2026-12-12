@@ -166,7 +166,7 @@
   <div class="bg" aria-hidden="true"></div>
 
   <header class="topbar">
-    <a class="brand" href="" aria-label="Apolograma — inicio">
+    <a class="brand" href="/" aria-label="Apolograma — inicio">
       <img src="wp-content/uploads/2021/06/cropped-favicon-192x192.png" alt="" width="34" height="34" />
       <span>APOLOGRAMA</span>
     </a>
@@ -182,7 +182,7 @@
     <h1>Esta puerta no existe</h1>
     <p class="lead">Este pasillo no lleva a ningún proyecto: la página se movió o el enlace está roto. Vuelve al inicio o escríbenos, te abrimos la compuerta correcta.</p>
     <div class="actions">
-      <a class="button primary" href="">Volver al inicio</a>
+      <a class="button primary" href="/">Volver al inicio</a>
       <a class="button ghost" href="portafolio/">Ver portafolio</a>
       <a class="button ghost" href="contact/">Contacto</a>
     </div>
@@ -191,6 +191,16 @@
   <footer>Apolograma Interactive <span class="yr">2026</span>© All Rights Reserved.</footer>
   <script>
     document.querySelector('.yr').textContent = new Date().getFullYear();
+    // En GitHub Pages (subdirectorio) las rutas absolutas necesitan el
+    // prefijo del proyecto: se añade el primer segmento de la URL actual.
+    if (location.hostname.endsWith('.github.io')) {
+      var seg = location.pathname.split('/').filter(Boolean)[0];
+      if (seg) {
+        document.querySelectorAll('a[href^="/"]').forEach(function (a) {
+          a.setAttribute('href', '/' + seg + a.getAttribute('href'));
+        });
+      }
+    }
     // Parallax por capas con el ratón (lerp suave); desactivado con
     // movimiento reducido o puntero grueso (táctil).
     if (matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {

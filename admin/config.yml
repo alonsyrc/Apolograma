@@ -1,0 +1,87 @@
+# Sveltia CMS — configuración del panel en /admin/
+# IMPORTANTE: reemplaza TU-USUARIO/TU-REPO por tu repositorio (formato owner/repo).
+backend:
+  name: github
+  repo: TU-USUARIO/TU-REPO
+  branch: main
+
+media_folder: wp-content/uploads/cms
+public_folder: /wp-content/uploads/cms
+
+collections:
+  - name: proyectos
+    label: Proyectos
+    folder: data/proyectos
+    extension: json
+    format: json
+    create: true
+    delete: true
+    path: "{{slug}}"
+    slug: "{{title}}"
+    summary: "{{title}} · {{year}}"
+    fields:
+      - label: Título
+        name: title
+        widget: string
+        required: true
+      - label: Orden
+        name: order
+        widget: number
+        value_type: int
+        required: false
+        hint: "Posición en el portafolio (1 = primero). Déjalo vacío en proyectos nuevos y se anexan al final al ordenarlos manualmente."
+      - label: Año
+        name: year
+        widget: number
+        value_type: int
+        required: false
+      - label: Categoría / subtítulo
+        name: category
+        widget: string
+        required: false
+        hint: "Ej. Branding & Website Development"
+      - label: Resumen (descripción para buscadores y para compartir)
+        name: summary
+        widget: text
+        required: false
+      - label: Imagen principal (hero)
+        name: hero
+        widget: image
+        required: true
+      - label: Imagen para compartir (OG)
+        name: ogImage
+        widget: image
+        required: false
+        hint: "Opcional: si se deja vacía se usa la imagen principal."
+      - label: Texto introductorio
+        name: body
+        widget: markdown
+        required: false
+        hint: "Párrafos del proyecto. Si se deja vacío se usa el resumen."
+      - label: Galería
+        name: gallery
+        widget: list
+        required: false
+        fields:
+          - label: Imagen
+            name: src
+            widget: image
+            required: true
+          - label: Alt (texto alternativo)
+            name: alt
+            widget: string
+            required: false
+          - label: Leyenda
+            name: caption
+            widget: string
+            required: false
+      - label: Enlace a Behance
+        name: behance
+        widget: string
+        required: false
+      - label: No regenerar (página hecha a mano)
+        name: custom
+        widget: boolean
+        required: false
+        default: false
+        hint: "Déjalo apagado en proyectos nuevos. Solo está activo en Everest y Corral, cuyas páginas no se regeneran."

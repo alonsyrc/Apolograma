@@ -1,0 +1,276 @@
+{
+  "title": "BECAUSE",
+  "order": 24,
+  "year": 2025,
+  "category": "",
+  "summary": "",
+  "hero": "/wp-content/uploads/behance/because/01-poster.jpg",
+  "ogImage": "/wp-content/uploads/behance/because/og.jpg",
+  "body": "",
+  "gallery": [
+    {
+      "src": "/wp-content/uploads/behance/because/01.mp4",
+      "poster": "/wp-content/uploads/behance/because/01-poster.jpg",
+      "alt": "",
+      "caption": "",
+      "animated": true
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/02.mp4",
+      "alt": "",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/because/02-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/03.mp4",
+      "alt": "",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/because/03-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/04.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/05.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/06.mp4",
+      "alt": "",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/because/06-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/07.mp4",
+      "alt": "",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/because/07-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/08.mp4",
+      "alt": "",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/because/08-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/09.mp4",
+      "alt": "",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/because/09-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/10.mp4",
+      "alt": "",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/because/10-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/11.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/12.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/13.mp4",
+      "alt": "",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/because/13-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/14.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/15.mp4",
+      "alt": "",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/because/15-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/16.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/17.mp4",
+      "alt": "",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/because/17-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/18.mp4",
+      "alt": "",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/because/18-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/19.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/20.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/21.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/22.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/23.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/24.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/25.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/26.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/27.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/28.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/29.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/30.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/31.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/32.mp4",
+      "alt": "",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/because/32-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/33.mp4",
+      "alt": "",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/because/33-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/34.mp4",
+      "alt": "",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/because/34-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/35.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/36.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/37.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/38.mp4",
+      "alt": "",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/because/38-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/39.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/40.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/because/41.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    }
+  ],
+  "behance": "https://www.behance.net/gallery/110045791/BECAUSE",
+  "custom": false
+}

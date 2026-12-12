@@ -1,0 +1,134 @@
+{
+  "title": "Flynt",
+  "order": 5,
+  "year": 2020,
+  "category": "Branding & Software Development",
+  "summary": "Interfaz y exp. de usuario",
+  "hero": "/wp-content/uploads/behance/flynt/01.webp",
+  "ogImage": "/wp-content/uploads/behance/flynt/og.jpg",
+  "body": "",
+  "gallery": [
+    {
+      "src": "/wp-content/uploads/behance/flynt/02.webp",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/03.mp4",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/flynt/03-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/04.mp4",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/flynt/04-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/05.webp",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/06.webp",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/07.mp4",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/flynt/07-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/08.webp",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/09.webp",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/10.webp",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/11.webp",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/12.webp",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/13.mp4",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/flynt/13-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/14.webp",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/15.mp4",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/flynt/15-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/16.webp",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/17.mp4",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/flynt/17-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/18.webp",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/19.webp",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/flynt/20.webp",
+      "alt": "app brand branding  graphic design  Technology animation  ILLUSTRATION  motion motion graphics  UX design",
+      "caption": "",
+      "animated": false
+    }
+  ],
+  "behance": "https://www.behance.net/gallery/105722223/Flynt",
+  "custom": false
+}

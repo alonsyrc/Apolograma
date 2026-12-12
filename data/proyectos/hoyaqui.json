@@ -1,0 +1,132 @@
+{
+  "title": "HOYAQUÍ",
+  "order": 25,
+  "year": 2025,
+  "category": "branding · Food · friendship",
+  "summary": "",
+  "hero": "/wp-content/uploads/behance/hoyaqui/01-poster.jpg",
+  "ogImage": "/wp-content/uploads/behance/hoyaqui/og.jpg",
+  "body": "",
+  "gallery": [
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/01.mp4",
+      "poster": "/wp-content/uploads/behance/hoyaqui/01-poster.jpg",
+      "alt": "",
+      "caption": "",
+      "animated": true
+    },
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/02.webp",
+      "alt": "branding  Food  friendship happy help Logotype Love people smile yellow",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/03.mp4",
+      "alt": "branding  Food  friendship happy help Logotype Love people smile yellow",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/hoyaqui/03-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/04.mp4",
+      "alt": "branding  Food  friendship happy help Logotype Love people smile yellow",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/hoyaqui/04-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/05.mp4",
+      "alt": "branding  Food  friendship happy help Logotype Love people smile yellow",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/hoyaqui/05-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/06.mp4",
+      "alt": "branding  Food  friendship happy help Logotype Love people smile yellow",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/hoyaqui/06-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/07.mp4",
+      "alt": "branding  Food  friendship happy help Logotype Love people smile yellow",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/hoyaqui/07-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/08.webp",
+      "alt": "branding  Food  friendship happy help Logotype Love people smile yellow",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/09.mp4",
+      "alt": "branding  Food  friendship happy help Logotype Love people smile yellow",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/hoyaqui/09-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/10.mp4",
+      "alt": "",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/hoyaqui/10-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/11.mp4",
+      "alt": "",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/hoyaqui/11-poster.jpg"
+    },
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/12.webp",
+      "alt": "branding  Food  friendship happy help Logotype Love people smile yellow",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/13.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/14.webp",
+      "alt": "",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/15.webp",
+      "alt": "branding  Food  friendship happy help Logotype Love people smile yellow",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/16.webp",
+      "alt": "branding  Food  friendship happy help Logotype Love people smile yellow",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/17.webp",
+      "alt": "branding  Food  friendship happy help Logotype Love people smile yellow",
+      "caption": "",
+      "animated": false
+    },
+    {
+      "src": "/wp-content/uploads/behance/hoyaqui/18.mp4",
+      "alt": "branding  Food  friendship happy help Logotype Love people smile yellow",
+      "caption": "",
+      "animated": true,
+      "poster": "/wp-content/uploads/behance/hoyaqui/18-poster.jpg"
+    }
+  ],
+  "behance": "https://www.behance.net/gallery/109415517/HOYAQUI",
+  "custom": false
+}

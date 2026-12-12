@@ -299,16 +299,18 @@ function updateSitemap(projects) {
 function stampPartials(projects) {
   const read = (n) => fs.readFileSync(path.join(ROOT, 'templates', n), 'utf8');
   const HEADER_STD = read('header.html');
-  const HEADER_HOME = read('header-home.html');
   const FOOTER_STD = read('footer.html');
   const FOOTER_HOME = read('footer-home.html');
   const slugs = new Set(projects.map((p) => p.slug));
   const ACTIVE = {
+    home: ['menu-item-174', '/portafolio/'],
     about: ['menu-item-170', '/about/'],
     contact: ['menu-item-172', '/contact/'],
   };
   function renderHeader(route) {
-    if (route === 'home') return HEADER_HOME; // ya trae su estado activo
+    // Header único (classic-menu, el del index) en todas las rutas; solo
+    // varía el estado activo del menú. (El footer-home se conserva en
+    // 'home': lleva las flechas del showcase, que sí son funcionales.)
     let h = HEADER_STD;
     const act = ACTIVE[route];
     if (act) {

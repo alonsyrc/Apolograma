@@ -311,12 +311,23 @@
       }
     }, 120);
 
-    // Back/Forward con restauración desde bfcache: la página vuelve tal cual
-    // quedó al salir (overlay cubierto, ptBusy activo…), sin transición.
-    // Se limpia ese estado y se reproduce la entrada octogonal.
+    // Back/Forward con restauración desde bfcache: la página vuelve
+    // congelada tal cual quedó al salir (overlay a medio cubrir, showcase
+    // del tema y WebGL a medio estado) y la navegación se queda muerta.
+    // Solución fiable: recargar limpio una vez (con guarda anti-bucle); la
+    // carga fresca ya reproduce la entrada octogonal por el flujo normal.
     window.addEventListener('pageshow', function (e) {
       if (!e.persisted) return;
       window.clearTimeout(ptNavTimer);
+      try {
+        var lastReload = +sessionStorage.getItem('__apgBfcReload') || 0;
+        if (Date.now() - lastReload > 8000) {
+          sessionStorage.setItem('__apgBfcReload', String(Date.now()));
+          location.reload();
+          return;
+        }
+      } catch (err) { /* sin storage: se sigue con el reset de estado */ }
+      // Fallback si la recarga está bloqueada por la guarda: reset manual.
       document.body.classList.remove('apg-enter', 'apg-covered', 'apg-exit');
       document.documentElement.classList.add('apg-init');
       overlay.style.display = 'flex';

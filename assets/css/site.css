@@ -61,6 +61,20 @@
   opacity: 1;
 }
 
+/* Datos de contacto a todo ancho: la fila .full rompe el padding lateral
+   de la página (márgenes negativos), se restaura aquí para que iconos y
+   texto respiren igual que el resto del contenido. */
+.apg-contact-info {
+  padding-left: 20px;
+  padding-right: 20px;
+}
+@media (min-width: 1025px) {
+  .apg-contact-info {
+    padding-left: 50px;
+    padding-right: 50px;
+  }
+}
+
 /* Página de contacto: el subtítulo del hero (400px) se desborda sobre el
    <h1> de "Contacto". Se empuja el contenido lo justo para separarlos. */
 body.page-id-116 #hero {
@@ -566,6 +580,42 @@ html[data-apg-variant='iris'] body.apg-enter.apg-covered .apg-transition {
 html[data-apg-variant='iris'] body.apg-exit .apg-transition {
   clip-path: circle(0% at 50% 50%);
   transition: clip-path 0.8s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+/* Táctil: scroll NATIVO del contenedor en vez del smooth-scrollbar por
+   transform del tema (se siente áspero con el dedo). La clase smooth-scroll
+   se retira en site.js antes de que el tema inicialice su Scrollbar; el
+   cuerpo queda fijo a 100dvh y scrollea #content-scroll por dentro. */
+@media (pointer: coarse) {
+  body {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  #content-scroll {
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+  .scroll-content {
+    transform: none !important;
+  }
+}
+
+/* Behance: el bloque "Ver el proyecto en Behance" quedaba tapado por
+   #project-nav (absoluto, bottom:-55vh) y perdía los clicks. Se eleva
+   sobre él y el wrap del nav solo deja pasar a su propio enlace. */
+#main-page-content .wp-block-hervin-gutenberg-container:has(> p > a[href*="behance.net"]) {
+  position: relative;
+  z-index: 6;
+}
+#project-nav {
+  pointer-events: none;
+}
+#project-nav a {
+  pointer-events: auto;
 }
 
 /* Rubber-band en los limites del scroll virtual del tema:

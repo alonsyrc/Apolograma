@@ -6,6 +6,14 @@
 
   document.documentElement.classList.add('has-js');
 
+  /* Táctil: el smooth-scrollbar del tema (transform + damping) se siente
+     áspero con el dedo. En puntero grueso se retira la clase ANTES del
+     ready del tema (scripts.js la consulta al inicializar Scrollbar) y el
+     contenedor scrollea de forma nativa (ver CSS); el rubber-band propio
+     tampoco se registra ahí (el rebote nativo ya es suave). */
+  var apgCoarsePointer = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  if (apgCoarsePointer) document.body.classList.remove('smooth-scroll');
+
   /* Año de copyright dinámico (con reserva estática del año en curso). */
   var apgYear = String(new Date().getFullYear());
   document.querySelectorAll('.apg-year').forEach(function (el) {
@@ -139,6 +147,9 @@
 
     // Respaldo para scroll nativo (o si el scrollbar suave no existe).
     window.addEventListener('scroll', schedule, { passive: true });
+    // Con puntero grueso el scroll nativo vive en #content-scroll, no en window.
+    var natScroller = document.getElementById('content-scroll');
+    if (natScroller) natScroller.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
     window.addEventListener('load', schedule);
     window.setTimeout(schedule, 400);
@@ -723,7 +734,7 @@
     rubberApply();
     return true;
   }
-  if (contentScrollEl && !prefersReducedMotion) {
+  if (contentScrollEl && !prefersReducedMotion && !apgCoarsePointer) {
     window.addEventListener('wheel', function (e) {
       if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       var delta = e.deltaY;

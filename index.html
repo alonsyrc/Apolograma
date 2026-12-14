@@ -329,13 +329,23 @@ var ClapatMapOptions = {"map_marker_image":"https:\/\/apolograma.com\/wp-content
     <script src="assets/js/site.js" defer></script>
 <script type="module">
 if (document.querySelector('#apg-tunnel-canvas')) {
-  import('/assets/js/apg-tunnel3d.js');
+  // Ruta RELATIVA: con ruta absoluta el despliegue bajo subdirectorio
+  // (GitHub Pages /Apolograma/) pedía el módulo fuera del proyecto (404)
+  // y el túnel nunca arrancaba (en local sí, por ser la raíz).
+  import('./assets/js/apg-tunnel3d.js').catch(function () {
+    document.documentElement.classList.add('apg-tunnel-done');
+    var c = document.querySelector('#apg-tunnel-canvas');
+    if (c) c.style.display = 'none';
+    var b = document.getElementById('hero-bg-image');
+    if (b) b.style.backgroundImage = 'url("' + new URL('wp-content/uploads/behance/apolograma/01.webp', location.href) + '")';
+  });
 }
 </script>
   <script>
     // Si el módulo del túnel no arranca, restaura la imagen de fondo del hero.
     window.setTimeout(function () {
       if (!window.__apgTunnel) {
+        document.documentElement.classList.add('apg-tunnel-done');
         var b = document.getElementById('hero-bg-image');
         if (b) b.style.backgroundImage = 'url("' + new URL('wp-content/uploads/behance/apolograma/01.webp', location.href) + '")';
       }

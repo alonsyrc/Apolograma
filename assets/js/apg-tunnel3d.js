@@ -1042,10 +1042,15 @@ function buildPostFX(renderer, scene, camera) {
 
   // Antialiasing del render target (WebGL2). 2 muestras bastan: el bloom,
   // el grano y la viñeta suavizan el resto; x4 disparaba el ancho de banda
-  // de la resolución MSAA, sobre todo con DPR alto.
+  // de la resolución MSAA, sobre todo con DPR alto. En iOS el MSAA render-
+  // to-texture es poco fiable (puede dejar el framebuffer incompleto y el
+  // canvas vacío): ahí va sin muestras y manda el suavizado del acabado.
   if (renderer.capabilities.isWebGL2) {
-    composer.renderTarget1.samples = 2;
-    composer.renderTarget2.samples = 2;
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const samples = isIOS ? 0 : 2;
+    composer.renderTarget1.samples = samples;
+    composer.renderTarget2.samples = samples;
   }
 
   return { composer, bloom, grain };
@@ -1355,6 +1360,19 @@ function init() {
     return;
   }
 
+  // Si iOS pierde el contexto WebGL (memoria), no dejar el canvas muerto:
+  // se muestra la imagen de fondo del hero y se abre el gate del footer.
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    stop();
+    document.documentElement.classList.add('apg-tunnel-done');
+    canvas.style.display = 'none';
+    const heroBg = document.getElementById('hero-bg-image');
+    if (heroBg) {
+      heroBg.style.backgroundImage = `url("${new URL('wp-content/uploads/behance/apolograma/01.webp', document.baseURI)}")`;
+    }
+  });
+
   renderer.setClearColor(CONFIG.colors.clear, 1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -1450,6 +1468,9 @@ function init() {
     if (sb && sb.offset) {
       // Ruta rápida: el scrollbar ya lleva el offset; nada que parsear.
       pos = sb.offset.y || 0;
+    } else if (el && el.parentElement && el.parentElement.id === 'content-scroll' && el.parentElement.scrollTop) {
+      // Táctil: scroll nativo dentro de #content-scroll (sin Scrollbar del tema).
+      pos = el.parentElement.scrollTop;
     } else if (el) {
       try {
         // El scrollbar pone el transform inline cada frame: leerlo del style

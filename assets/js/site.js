@@ -360,29 +360,95 @@
     });
   }
 
-  /* Rubber-band: el tema mueve .scroll-content (scroll virtual); nosotros
-     desplazamos #main con resistencia en los limites y regresa elastico. */
+  /* Rubber-band estilo Apple (UIScrollView):
+     Se aplica sobre #content-scroll para que #main y footer reboten juntos
+     como una sola lamina sobre el fondo fijo (.apg-tunnel / main).
+     Usa resistencia asintotica al estirar y resorte criticamente amortiguado
+     en requestAnimationFrame para volver exactamente a 0 sin overshoot. */
+  var contentScrollEl = document.getElementById('content-scroll');
   var scrollerEl = document.querySelector('.scroll-content');
-  var mainEl = document.getElementById('main');
-  var rubberY = 0, rubberReleaseTimer = null, rubberCleanTimer = null, lastRubberAt = 0;
+  var hasShowcase = !!document.getElementById('showcase-holder');
+  var RUBBER_C = 0.55;
+  var RUBBER_MAX_PULL = 800;
+  var rawPull = 0;
+  var rubberY = 0;
+  var rubberVel = 0;
+  var rubberRaf = 0;
+  var rubberReleaseTimer = null;
+  var lastStrongInputAt = 0;
+
+  function rubberLimit() {
+    return Math.min(180, Math.max(100, window.innerHeight * 0.2));
+  }
+  function pullToOffset(raw) {
+    if (!raw) return 0;
+    var d = rubberLimit();
+    var a = Math.abs(raw);
+    return (raw < 0 ? -1 : 1) * ((RUBBER_C * a * d) / (d + RUBBER_C * a));
+  }
+  function offsetToPull(y) {
+    if (!y) return 0;
+    var d = rubberLimit();
+    var a = Math.min(d - 1, Math.abs(y));
+    return (y < 0 ? -1 : 1) * ((a * d) / (RUBBER_C * (d - a)));
+  }
   function rubberApply() {
-    // Entero para que el texto no se rasterice en subpixeles al moverse.
-    if (mainEl) mainEl.style.transform =
-      'translate3d(0, ' + Math.round(rubberY) + 'px, 0)';
+    if (!contentScrollEl) return;
+    if (Math.abs(rubberY) < 0.05 && !rubberRaf) {
+      contentScrollEl.style.transform = '';
+    } else {
+      contentScrollEl.style.transform = 'translate3d(0, ' + rubberY.toFixed(2) + 'px, 0)';
+    }
+  }
+  function cancelRubberSpring() {
+    if (rubberRaf) {
+      window.cancelAnimationFrame(rubberRaf);
+      rubberRaf = 0;
+    }
   }
   function rubberRelease() {
-    if (!rubberY) return;
-    rubberY = 0;
-    document.documentElement.classList.add('apg-rubber-anim');
-    rubberApply();
-    window.clearTimeout(rubberCleanTimer);
-    rubberCleanTimer = window.setTimeout(function () {
-      document.documentElement.classList.remove('apg-rubber-anim');
-    }, 750);
+    window.clearTimeout(rubberReleaseTimer);
+    rubberReleaseTimer = null;
+    if (Math.abs(rubberY) < 0.25 && !rubberRaf) {
+      rubberY = 0;
+      rubberVel = 0;
+      rawPull = 0;
+      rubberApply();
+      return;
+    }
+    if (rubberRaf) return;
+    var x0 = rubberY;
+    var v0 = rubberVel;
+    var t0 = performance.now();
+    var omega = 15;
+    function step(now) {
+      var dt = Math.max(0, (now - t0) / 1000);
+      var exp = Math.exp(-omega * dt);
+      var c = v0 + omega * x0;
+      rubberY = (x0 + c * dt) * exp;
+      rubberVel = (v0 - omega * c * dt) * exp;
+      rawPull = offsetToPull(rubberY);
+      if (Math.abs(rubberY) < 0.25 && Math.abs(rubberVel) < 1) {
+        rubberY = 0;
+        rubberVel = 0;
+        rawPull = 0;
+        rubberRaf = 0;
+        rubberApply();
+        return;
+      }
+      rubberApply();
+      rubberRaf = window.requestAnimationFrame(step);
+    }
+    rubberRaf = window.requestAnimationFrame(step);
   }
   function scrollState() {
-    // El tema crea .scroll-content al inicializar su scrollbar (en ready),
-    // despues de que este script ya corrio: se busca en cada evento.
+    if (window.smooth_scrollbar) {
+      var sb = window.smooth_scrollbar;
+      if ((sb.contentEl && sb.contentEl.scrollHeight !== sb.size.content.height) || sb.offset.y > sb.limit.y) {
+        sb.update();
+      }
+      return { pos: sb.offset.y, max: sb.limit.y };
+    }
     if (!scrollerEl) scrollerEl = document.querySelector('.scroll-content');
     if (scrollerEl) {
       var top = 0;
@@ -391,45 +457,84 @@
     }
     return { pos: window.scrollY, max: Math.max(0, document.documentElement.scrollHeight - window.innerHeight) };
   }
+  function syncScrollbarLimits() {
+    if (window.smooth_scrollbar && !rubberY && !rubberRaf) {
+      window.smooth_scrollbar.update();
+    }
+  }
+  window.addEventListener('load', syncScrollbarLimits);
+  window.setTimeout(syncScrollbarLimits, 1600);
+  window.setTimeout(syncScrollbarLimits, 2600);
+  window.setTimeout(syncScrollbarLimits, 9000);
+
   function rubberStep(delta) {
-    if (!mainEl || prefersReducedMotion || ptBusy || !delta) return false;
+    if (!contentScrollEl || prefersReducedMotion || ptBusy || !delta || hasShowcase) return false;
     var st = scrollState();
-    // Paginas sin scroll real (home showcase: la rueda cambia de slide):
-    // nunca interceptar, el gesto pertenece al showcase del tema.
-    if (!rubberY && st.max <= 1) return false;
     var atTop = st.pos <= 0.5;
-    var atBottom = st.pos >= st.max - 1;
-    if (!rubberY && !((atTop && delta < 0) || (atBottom && delta > 0))) return false;
-    document.documentElement.classList.remove('apg-rubber-anim');
-    window.clearTimeout(rubberCleanTimer);
-    var prevY = rubberY;
-    var movingOut = (rubberY >= 0 && delta < 0) || (rubberY <= 0 && delta > 0);
-    var factor = movingOut ? 0.5 / (1 + Math.abs(rubberY) / 90) : 0.65;
-    rubberY += -delta * factor;
-    if (!movingOut && ((prevY > 0 && rubberY < 0) || (prevY < 0 && rubberY > 0))) rubberY = 0;
-    if (rubberY > 140) rubberY = 140;
-    if (rubberY < -140) rubberY = -140;
-    lastRubberAt = Date.now();
+    var atBottom = st.pos >= st.max - 0.5;
+    var active = Math.abs(rubberY) > 0.25 || rubberRaf;
+    if (!active && !((atTop && delta < 0) || (atBottom && delta > 0))) return false;
+
+    if (rubberRaf) {
+      cancelRubberSpring();
+      rawPull = offsetToPull(rubberY);
+      rubberVel = 0;
+    }
+    if (window.smooth_scrollbar && window.smooth_scrollbar.setMomentum) {
+      window.smooth_scrollbar.setMomentum(0, 0);
+    }
+
+    var prevRaw = rawPull;
+    var movingOut = (rawPull >= 0 && delta < 0) || (rawPull <= 0 && delta > 0);
+    rawPull += movingOut ? -delta : -delta * 1.1;
+    if (!movingOut && ((prevRaw > 0 && rawPull < 0) || (prevRaw < 0 && rawPull > 0))) rawPull = 0;
+    if (rawPull > RUBBER_MAX_PULL) rawPull = RUBBER_MAX_PULL;
+    if (rawPull < -RUBBER_MAX_PULL) rawPull = -RUBBER_MAX_PULL;
+
+    rubberY = pullToOffset(rawPull);
+    rubberVel = 0;
     rubberApply();
     return true;
   }
-  if (mainEl && !prefersReducedMotion) {
+  if (contentScrollEl && !prefersReducedMotion) {
     window.addEventListener('wheel', function (e) {
       if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       var delta = e.deltaY;
       if (e.deltaMode === 1) delta *= 33;
       else if (e.deltaMode === 2) delta *= window.innerHeight;
+      var now = Date.now();
+      var absDelta = Math.abs(delta);
+      var wasStretched = Math.abs(rubberY) > 8;
+      var isInertiaTail = wasStretched && absDelta < 3 && now - lastStrongInputAt > 60 &&
+        ((rubberY > 0 && delta < 0) || (rubberY < 0 && delta > 0));
+      if (isInertiaTail) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      if (absDelta >= 3) lastStrongInputAt = now;
       if (rubberStep(delta)) {
         e.preventDefault();
         e.stopPropagation();
         window.clearTimeout(rubberReleaseTimer);
-        rubberReleaseTimer = window.setTimeout(rubberRelease, 140);
+        if (Math.abs(rubberY) < 0.25) {
+          rubberY = 0;
+          rawPull = 0;
+          rubberApply();
+        } else {
+          rubberReleaseTimer = window.setTimeout(rubberRelease, 95);
+        }
       }
     }, { passive: false, capture: true });
 
     var lastTouchY = null;
     window.addEventListener('touchstart', function (e) {
       lastTouchY = e.touches[0] ? e.touches[0].clientY : null;
+      if (rubberRaf) {
+        cancelRubberSpring();
+        rawPull = offsetToPull(rubberY);
+        rubberVel = 0;
+      }
     }, { passive: true, capture: true });
     window.addEventListener('touchmove', function (e) {
       if (lastTouchY === null || !e.touches[0]) return;
@@ -442,50 +547,12 @@
     }, { passive: false, capture: true });
     window.addEventListener('touchend', function () { lastTouchY = null; rubberRelease(); }, { passive: true, capture: true });
     window.addEventListener('touchcancel', function () { lastTouchY = null; rubberRelease(); }, { passive: true, capture: true });
-    // El navegador puede cancelar el gesto (pointercancel) sin touchend:
-    // sin liberar ahí, el desplazamiento quedaba aplicado para siempre.
     window.addEventListener('pointercancel', function () { lastTouchY = null; rubberRelease(); }, { passive: true, capture: true });
-    window.addEventListener('pointerup', function () { rubberRelease(); }, { passive: true, capture: true });
     window.addEventListener('blur', function () { rubberRelease(); });
-    // «Volver arriba»: liberar el rebote al instante para que la subida a
-    // la posición inicial no arrastre desplazamiento residual.
     var backTopEl = document.getElementById('backtotop');
     if (backTopEl) {
       backTopEl.addEventListener('click', function () { rubberRelease(); }, true);
     }
-
-    // Vigilante: si el desplazamiento lleva >900ms sin actividad (timer
-    // perdido por blur/cancelación), se fuerza la vuelta a la posición 0.
-    window.setInterval(function () {
-      if (rubberY && Date.now() - lastRubberAt > 900) rubberRelease();
-    }, 400);
-
-    // Guarda de fondo: el tema puede quedar ~135px más allá del fondo real
-    // (su límite se fijó midiendo el overflow del parallax del hero). Si el
-    // exceso sobre el máximo real persiste >500ms desde el rebote, se
-    // corrige con wheels pequeños y proporcionales (el tema amplifica el
-    // delta ~x1.8, por eso se pide solo el 40% del exceso con tope 24px).
-    var clampSince = null;
-    window.setInterval(function () {
-      if (ptBusy || rubberY || prefersReducedMotion) { clampSince = null; return; }
-      if (!scrollerEl) scrollerEl = document.querySelector('.scroll-content');
-      if (!scrollerEl) return;
-      var st3 = scrollState();
-      var excess = st3.pos - st3.max;
-      if (excess > 3) {
-        if (clampSince === null) {
-          clampSince = lastRubberAt || Date.now();
-        } else if (Date.now() - clampSince > 500) {
-          var step = Math.max(-24, Math.min(24, excess * 0.4));
-          scrollerEl.dispatchEvent(new WheelEvent('wheel', {
-            deltaY: -step, bubbles: true, cancelable: true,
-          }));
-          clampSince = Date.now();
-        }
-      } else {
-        clampSince = null;
-      }
-    }, 250);
   }
 
   /* Header adaptativo: menu/logo en negro cuando el fondo detras del

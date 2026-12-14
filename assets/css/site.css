@@ -130,10 +130,30 @@ html[data-apg-variant='octo'] body {
 html[data-apg-variant='octo'] #main {
   opacity: 1 !important;
 }
-/* Fondo para #main: evita que el fondo negro del body se vea durante
-   el efecto rubber-band al hacer scroll más allá del límite inferior. */
-#main {
-  background-color: #0a0a0a;
+/* Landing (túnel 3D): el canvas fijo vive fuera de #content-scroll, por lo
+   que body/main/#main deben dejarlo ver sin franjas negras al hacer scroll
+   o rubber-band. */
+body.page-id-108 {
+  background-color: #050304;
+}
+body.page-id-108 main,
+body.page-id-108 #main {
+  background-color: transparent !important;
+}
+body.page-id-108 #content-scroll {
+  z-index: 2;
+}
+/* Ajuste vertical de la landing para que en escritorio 1080p quepa en una
+   sola pantalla sin desplazamiento residual al soltar el rebote inferior. */
+body.page-id-108 #hero-caption {
+  padding-bottom: 40px;
+}
+body.page-id-108 #main-page-content {
+  opacity: 1 !important;
+  transform: none !important;
+}
+body.page-id-108 #main-page-content > .wp-block-hervin-gutenberg-container.row_padding_top {
+  padding-top: clamp(44px, 5.5vw, 104px);
 }
 /* Nada de fundidos de entrada del tema en heroes: visibles desde el primer
    frame (bajo el overlay octogonal, que es la única transición). */
@@ -403,14 +423,8 @@ html[data-apg-variant='iris'] body.apg-exit .apg-transition {
 }
 
 /* Rubber-band en los limites del scroll virtual del tema:
-   el tema mueve .scroll-content; nosotros desplazamos #main con
-   resistencia y regresa con rebote elastico al soltar.
-   (Sin will-change permanente: forzaba una capa compuesta siempre
-   activa y emborronaba el texto al scrollear.) */
-html.apg-rubber-anim #main {
-  transition: transform 0.7s cubic-bezier(0.34, 1.8, 0.4, 1);
-  will-change: transform;
-}
+   la fisica de resorte se aplica por JS en #content-scroll para que #main
+   y footer reboten juntos sin dejar huecos ni residuos de transform. */
 
 /* Figuras generadas (CMS/Behance): el medio manda en altura, sin el
    recorte de ventana 80vh con parallax del tema (que en retratos y
@@ -540,7 +554,7 @@ body.page-id-108 #main-page-content > .wp-block-hervin-gutenberg-container:first
      inferior del contenido sobre el footer (sin segundo fundido). La
      elipse está inscrita en la caja (alfa 0 en todos los bordes), así que
      no hay cortes rectos en ningún lado. */
-  inset: -14px -24px -260px;
+  inset: -14px -24px -110px;
   z-index: -1;
   pointer-events: none;
   opacity: 0;
@@ -582,7 +596,7 @@ body.page-id-108 .hero-subtitle {
 }
 @media (max-width: 820px) {
   body.page-id-108 #main-page-content > .wp-block-hervin-gutenberg-container:first-of-type::before {
-    inset: -12px -10px -180px;
+    inset: -12px -10px -80px;
   }
 }
 

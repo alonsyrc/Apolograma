@@ -153,6 +153,13 @@
     window.addEventListener('resize', schedule);
     window.addEventListener('load', schedule);
     window.setTimeout(schedule, 400);
+    // Red de seguridad: si el contenedor que scrollea no dispara los eventos
+    // esperados (p. ej. scroll nativo en iOS), el poll revela por posición.
+    var revealPoll = window.setInterval(function () {
+      var pending = items.some(function (el) { return !el.__apgRevealed; });
+      if (!pending) { window.clearInterval(revealPoll); return; }
+      schedule();
+    }, 700);
   })();
 
   /* Skeleton del mapa de Google: el evento load del iframe no sirve (se
@@ -942,20 +949,43 @@
         headerEl.classList.toggle('apg-on-light', want);
       }
     }
-    var lastSampleAt = 0;
+    var lastScrollKey = '', lastChangeAt = 0, lastSampleAt = 0;
     window.setInterval(function () {
-      var sc = document.querySelector('.scroll-content');
-      var cur = sc ? window.getComputedStyle(sc).transform : String(window.scrollY);
+      // Solo muestrear con el scroll ya asentado (250ms quieto) y como mucho
+      // una vez por segundo: durante el gesto no se toca canvas ni estilos
+      // (antes: cada 450ms en pleno scroll → tirones periódicos en móvil).
+      var nat = document.querySelector('#content-scroll');
+      var cur = window.smooth_scrollbar ? String(window.smooth_scrollbar.offset.y)
+        : (nat ? String(nat.scrollTop) : String(window.scrollY));
       var now = Date.now();
-      if (cur !== lastScrollTop || now - lastSampleAt > 2000) {
-        lastScrollTop = cur;
+      if (cur !== lastScrollKey) { lastScrollKey = cur; lastChangeAt = now; }
+      if (now - lastChangeAt > 250 && now - lastSampleAt > 900) {
         lastSampleAt = now;
         updateHeaderContrast();
       }
-    }, 450);
+    }, 200);
     window.addEventListener('resize', updateHeaderContrast);
     window.addEventListener('load', updateHeaderContrast);
     window.setTimeout(updateHeaderContrast, 600);
+  }
+
+  /* Vídeos de galería: reproducir solo el visible. Con todos en autoplay,
+     varios mp4 decodificando a la vez saturaban el hilo en móvil y el
+     scroll temblaba. */
+  var apgVideos = document.querySelectorAll('video');
+  if (apgVideos.length && 'IntersectionObserver' in window) {
+    var apgVideoIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var v = en.target;
+        if (en.isIntersecting) {
+          var pr = v.play && v.play();
+          if (pr && pr.catch) pr.catch(function () { /* autoplay bloqueado: queda el poster */ });
+        } else if (!v.paused) {
+          v.pause();
+        }
+      });
+    }, { rootMargin: '240px 0px' });
+    apgVideos.forEach(function (v) { apgVideoIO.observe(v); });
   }
 
   var form = document.getElementById('apolograma-contact-form');

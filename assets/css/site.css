@@ -26,20 +26,26 @@
 /* Botón de correo en la página de contacto: el mailto vive solo ahí
    (el menú "Contacto" navega a la página). Hereda el color del bloque
    (el tema pone a{color:#fff} sobre fondo claro) y se subraya al pasar. */
-.apg-mail-link {
+.apg-mail-link,
+.apg-tel-link {
   color: inherit;
   text-decoration: none;
   display: block;
 }
 .apg-mail-link:hover,
-.apg-mail-link:focus-visible {
+.apg-mail-link:focus-visible,
+.apg-tel-link:hover,
+.apg-tel-link:focus-visible {
   color: inherit;
 }
-.apg-mail-link h6 {
+.apg-mail-link h6,
+.apg-tel-link h6 {
   transition: opacity 0.2s ease;
 }
 .apg-mail-link:hover h6,
-.apg-mail-link:focus-visible h6 {
+.apg-mail-link:focus-visible h6,
+.apg-tel-link:hover h6,
+.apg-tel-link:focus-visible h6 {
   opacity: 0.65;
   text-decoration: underline;
 }
@@ -79,6 +85,16 @@
    <h1> de "Contacto". Se empuja el contenido lo justo para separarlos. */
 body.page-id-116 #hero {
   margin-bottom: 96px;
+}
+/* En móvil ese margen + el espaciador dejaban el teléfono bajo el pliegue:
+   se compacta para que correo, ubicación y teléfono se vean sin scrollear. */
+@media (pointer: coarse) {
+  body.page-id-116 #hero {
+    margin-bottom: 16px;
+  }
+  body.page-id-116 .wp-block-spacer {
+    height: 16px !important;
+  }
 }
 
 /* Mapa real de Google (embed sin API key) en la página de contacto.
@@ -587,14 +603,16 @@ html[data-apg-variant='iris'] body.apg-exit .apg-transition {
    se retira en site.js antes de que el tema inicialice su Scrollbar; el
    cuerpo queda fijo a 100dvh y scrollea #content-scroll por dentro. */
 @media (pointer: coarse) {
+  /* svh (no dvh): la altura pequeña es estable; dvh cambia cuando Safari
+     oculta su barra al scrollear y el contenedor saltaba a cada gesto. */
   body {
     height: 100vh;
-    height: 100dvh;
+    height: 100svh;
     overflow: hidden;
   }
   #content-scroll {
     height: 100vh;
-    height: 100dvh;
+    height: 100svh;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain;

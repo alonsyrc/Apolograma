@@ -86,11 +86,20 @@
 body.page-id-116 #hero {
   margin-bottom: 96px;
 }
-/* En móvil ese margen + el espaciador dejaban el teléfono bajo el pliegue:
-   se compacta para que correo, ubicación y teléfono se vean sin scrollear. */
+/* En móvil el hero de contacto no tiene imagen (sin .has-image): el título
+   ocupa 160px y el subtítulo se desborda 71px bajo el hero, empalmándose
+   con el <h1>. Con el título más chico el subtítulo queda DENTRO del hero
+   y correo/ubicación/teléfono entran en el primer pantallazo. */
 @media (pointer: coarse) {
+  body.page-id-116 .hero-title {
+    font-size: 36px;
+    line-height: 1.05;
+  }
+  /* El subtítulo trae un translateY del tema que lo desplaza fuera del
+     hero; el margen inferior empuja el <h1> justo debajo de él sin sacar
+     el teléfono del primer pantallazo (título ya reducido arriba). */
   body.page-id-116 #hero {
-    margin-bottom: 16px;
+    margin-bottom: 72px;
   }
   body.page-id-116 .wp-block-spacer {
     height: 16px !important;
@@ -615,10 +624,31 @@ html[data-apg-variant='iris'] body.apg-exit .apg-transition {
     height: 100svh;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: contain;
+    overscroll-behavior-y: none;
   }
   .scroll-content {
     transform: none !important;
+  }
+  /* Hero: fondo y título absolutos dentro del hero (se van con el scroll).
+     En fijo quedaban pegados de fondo traslucidos en cada hueco del proyecto. */
+  #hero-bg-wrapper {
+    position: absolute;
+    height: 100vh;
+    height: 100svh;
+  }
+  #hero.has-image #hero-styles {
+    position: absolute;
+    height: 100%;
+  }
+  /* Sin pull-to-refresh ni encadenado: el gesto no debe recargar la página. */
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+  /* Portafolio: slider a pantalla completa manejado por Swiper; el scroll
+     nativo del contenedor solo peleaba con el gesto entre proyectos. */
+  body.page-id-167 #content-scroll {
+    overflow: hidden;
   }
 }
 

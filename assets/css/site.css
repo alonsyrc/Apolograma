@@ -660,6 +660,119 @@ html[data-apg-variant='iris'] body.apg-exit .apg-transition {
   body.page-id-167 .swiper-slide {
     touch-action: none;
   }
+  /* Portafolio móvil: botones propios ↑/nombre/↓ (site.js) en lugar de
+     las flechitas del tema de la esquina, que quedan ocultas. */
+  body.page-id-167 .swiper-button-prev,
+  body.page-id-167 .swiper-button-next {
+    display: none !important;
+  }
+  /* Sin captions en móvil: los títulos del tema se superponían como
+     textos fantasma (y con nombres largos se partían en dos líneas).
+     El subtítulo inferior (.showcase-subtitles-wrap) se conserva. */
+  body.page-id-167 .showcase-captions-wrap {
+    display: none !important;
+  }
+  /* El control va al centro de la pantalla: es el título y la navegación. */
+  .apg-portfolio-nav {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+  }
+  /* Flechas separadas del nombre: el nombre es su propio enlace al
+     proyecto (táctil y visualmente independiente de los botones). */
+  .apg-pnav-up {
+    margin-bottom: 28px;
+  }
+  .apg-pnav-down {
+    margin-top: 28px;
+  }
+  .apg-pnav-btn {
+    pointer-events: auto;
+    width: 56px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    background: rgba(10, 10, 10, 0.38);
+    color: #fff;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  .apg-pnav-btn:active {
+    background: rgba(255, 255, 255, 0.28);
+  }
+  .apg-pnav-name {
+    pointer-events: auto;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: clamp(20px, 5.6vw, 26px);
+    line-height: 1.2;
+    color: #fff;
+    text-align: center;
+    text-decoration: none;
+    max-width: 84vw;
+    padding: 14px 18px;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75), 0 0 3px rgba(0, 0, 0, 0.7);
+    /* Señal de clicable: en reposo va ampliado (1.06); al cambiar de
+       proyecto encoge y se dispara con overshoot hasta ese reposo (pop
+       re-disparado por site.js), y al tocarlo se presiona a 0.98. Con la
+       propiedad `scale` para no interferir con otros transform. */
+    scale: 1.06;
+    transition: scale 0.18s ease;
+  }
+  .apg-pnav-name:active {
+    scale: 0.98;
+  }
+  .apg-pnav-name.apg-pnav-pop {
+    animation: apgPnavPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes apgPnavPop {
+    0% { scale: 0.92; }
+    55% { scale: 1.14; }
+    100% { scale: 1.06; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .apg-pnav-name {
+      animation: none !important;
+      transition: none;
+    }
+  }
+}
+
+/* Portafolio escritorio: el caption activo escala al hacerse activo y
+   desescala al dejar de serlo (transición sobre la propiedad `scale` al
+   cambiar la clase de la paginación), no solo al pasar el ratón — que
+   suma un plus. El objetivo real del click es el enlace del slide
+   (opacity 0, misma zona; las captions tienen pointer-events:none), por
+   eso el hover se detecta ahí con :has(). `scale` no pisa los translate
+   que el tema anima por GSAP. */
+body.page-id-167 .showcase-captions-wrap .title {
+  transition: scale 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: left center;
+}
+body.page-id-167 .showcase-captions-wrap .swiper-pagination-bullet-active .title {
+  scale: 1.08;
+}
+@media (hover: hover) and (pointer: fine) {
+  body.page-id-167 #showcase-holder:has(.swiper-slide-active a.title:hover)
+    .showcase-captions-wrap .swiper-pagination-bullet-active .title {
+    scale: 1.13;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.page-id-167 .showcase-captions-wrap .title {
+    transition: none;
+  }
 }
 
 /* Behance: el bloque "Ver el proyecto en Behance" quedaba tapado por

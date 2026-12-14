@@ -27,6 +27,140 @@
         e.preventDefault();
       }
     }, { passive: false });
+
+    /* Botones táctiles anterior/siguiente (el swipe no siempre responde
+       en móvil). Pila vertical: ↑ / nombre del proyecto / ↓, con wrap:
+       en el último, ↓ vuelve al primero; en el primero, ↑ va al último.
+       La instancia de Swiper vive en el contenedor (.swiper). */
+    var pnav = document.createElement('div');
+    pnav.className = 'apg-portfolio-nav';
+    pnav.setAttribute('aria-label', 'Navegación de proyectos');
+    pnav.innerHTML =
+      '<button type="button" class="apg-pnav-btn apg-pnav-up" aria-label="Proyecto anterior">' +
+      '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+      '<a class="apg-pnav-name" href="#" aria-live="polite" aria-label="Abrir proyecto"></a>' +
+      '<button type="button" class="apg-pnav-btn apg-pnav-down" aria-label="Proyecto siguiente">' +
+      '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+    document.body.appendChild(pnav);
+    var pnavName = pnav.querySelector('.apg-pnav-name');
+
+    function pnavSyncName() {
+      var active = document.querySelector('#showcase-slider .swiper-slide-active');
+      var t = active && active.getAttribute('data-title');
+      if (t && pnavName.textContent !== t) {
+        pnavName.textContent = t;
+        // Pop de escala: señal de que el nombre es el enlace al proyecto.
+        pnavName.classList.remove('apg-pnav-pop');
+        void pnavName.offsetWidth;
+        pnavName.classList.add('apg-pnav-pop');
+      }
+      // El nombre es el enlace al proyecto activo (las captions, que antes
+      // hacían de título/enlace, van ocultas en móvil).
+      var link = active && active.querySelector('a.title');
+      var href = link && link.getAttribute('href');
+      if (href && pnavName.getAttribute('href') !== href) {
+        pnavName.setAttribute('href', href);
+      }
+      return !!t;
+    }
+    /* El tema solo recoloca los títulos vecinos en cada cambio; tras un
+       salto largo (wrap) quedan títulos/subtítulos fantasma de la posición
+       anterior. Se resincronizan igual que en su init: active ±1 (y ±2 en
+       stroked) visibles en su slot, el resto con opacidad 0. */
+    function pnavResetCaptions() {
+      var stepH = 80;
+      var firstTitle = document.querySelector('.showcase-captions-wrap .title');
+      if (firstTitle && firstTitle.offsetHeight) stepH = firstTitle.offsetHeight;
+      document.querySelectorAll('.showcase-captions-wrap').forEach(function (wrap) {
+        var stroked = wrap.classList.contains('stroked');
+        var bullets = wrap.querySelectorAll('.swiper-pagination-bullet');
+        var act = -1;
+        bullets.forEach(function (b, i) { if (b.classList.contains('swiper-pagination-bullet-active')) act = i; });
+        if (act < 0) return;
+        bullets.forEach(function (b, i) {
+          var t = b.querySelector('.title');
+          if (!t) return;
+          var rel = i - act;
+          t.style.opacity = '';
+          t.style.transform = '';
+          t.style.webkitTransform = '';
+          var y = null;
+          if (rel === 0) y = 0;
+          else if (rel === -1) y = -stepH;
+          else if (rel === 1) y = stepH;
+          else if (stroked && rel === -2) y = -2 * stepH;
+          else if (stroked && rel === 2) y = 2 * stepH;
+          if (y !== null) {
+            t.style.transform = 'translate3d(0px,' + y + 'px,0px)';
+            t.style.webkitTransform = t.style.transform;
+            t.style.opacity = stroked ? '0.3' : '1';
+          } else {
+            t.style.opacity = '0';
+          }
+        });
+      });
+      var subWrap = document.querySelector('.showcase-subtitles-wrap');
+      if (subWrap) {
+        var sBullets = subWrap.querySelectorAll('.swiper-pagination-bullet');
+        var sAct = -1;
+        sBullets.forEach(function (b, i) { if (b.classList.contains('swiper-pagination-bullet-active')) sAct = i; });
+        if (sAct >= 0) {
+          sBullets.forEach(function (b, i) {
+            var s = b.querySelector('.subtitle');
+            if (!s) return;
+            var rel = i - sAct;
+            s.style.opacity = '';
+            s.style.transform = '';
+            s.style.webkitTransform = '';
+            if (rel === -1 || rel === 0 || rel === 1) {
+              s.style.transform = 'translate3d(0px,' + (rel * 20) + 'px,0px)';
+              s.style.webkitTransform = s.style.transform;
+              s.style.opacity = '1';
+            } else {
+              s.style.opacity = '0';
+            }
+          });
+        }
+      }
+    }
+    function pnavGo(dir) {
+      var c = document.querySelector('.swiper-container');
+      var sw = c && c.swiper;
+      if (sw) {
+        if (dir > 0) {
+          if (sw.isEnd) sw.slideTo(0, 600); else sw.slideNext(600);
+        } else {
+          if (sw.isBeginning) sw.slideTo(sw.slides.length - 1, 600); else sw.slidePrev(600);
+        }
+        // Tras cada navegación con botones (el tema acumula títulos
+        // fantasma al avanzar, y el wrap los multiplica).
+        window.setTimeout(pnavResetCaptions, 700);
+      } else {
+        // Respaldo sin instancia: clic en la paginación por índice activo.
+        var slides = document.querySelectorAll('#showcase-slider .swiper-slide');
+        var idx = 0;
+        slides.forEach(function (s, i) { if (s.classList.contains('swiper-slide-active')) idx = i; });
+        var target = (idx + dir + slides.length) % slides.length;
+        var bullet = document.querySelectorAll('.showcase-captions .tab__link')[target];
+        if (bullet) bullet.click();
+        window.setTimeout(pnavResetCaptions, 700);
+      }
+      window.setTimeout(pnavSyncName, 650);
+    }
+    pnav.querySelector('.apg-pnav-up').addEventListener('click', function () { pnavGo(-1); });
+    pnav.querySelector('.apg-pnav-down').addEventListener('click', function () { pnavGo(1); });
+
+    var pnavHolder = document.getElementById('showcase-holder');
+    if (pnavHolder && window.MutationObserver) {
+      new MutationObserver(pnavSyncName).observe(pnavHolder, {
+        subtree: true, attributes: true, attributeFilter: ['class']
+      });
+    }
+    var pnavTries = 0;
+    (function pnavInitSync() {
+      if (pnavSyncName()) return;
+      if (pnavTries++ < 30) window.setTimeout(pnavInitSync, 300);
+    })();
   }
 
   /* Año de copyright dinámico (con reserva estática del año en curso). */

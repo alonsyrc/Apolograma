@@ -77,11 +77,43 @@ const CONFIG = {
   },
 };
 
-/* Gobernador adaptativo de calidad: si los fps sostenidos caen, baja el
-   DPR y la fuerza del bloom por escalones (solo baja, sin oscilar). */
-const APG_QUALITY_DPR = [2, 1.5, 1.25, 1];
-const APG_QUALITY_BLOOM = [1, 0.85, 0.7, 0.55];
-const apgQuality = { level: 0 };
+/* Gobernador adaptativo de calidad CONTINUO: ajusta el DPR y la fuerza
+   del bloom en pasos pequeños según los fps sostenidos (con histéresis
+   50/59 fps y enfriamiento entre subidas) en vez de escalones discretos
+   que provocaban saltos de resolución. Techo de DPR 1.5 (el coste en
+   píxeles crece con el cuadrado del DPR y el acabado con bloom/grano
+   disimula la resolución menor).
+   Calidad inicial estimada: puntero grueso baja el techo, y pocos cores
+   o poca memoria bajan el arranque (y el bloom) directamente. */
+const APG_DPR_MAX = 1.5;
+const APG_DPR_MIN = 0.85;
+const APG_BLOOM_MIN = 0.55;
+
+function apgInitialQuality() {
+  let cap = APG_DPR_MAX;
+  let bloom = 1;
+  let level = 0;
+  if (typeof window !== 'undefined') {
+    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    const cores = navigator.hardwareConcurrency || 8;
+    const mem = navigator.deviceMemory || 8;
+    const weak = cores <= 4 || mem <= 3;
+    if (coarse) { cap = 1.25; level = 1; }
+    if (weak) { cap = Math.min(cap, coarse ? 1.0 : 1.1); bloom = 0.85; level = Math.max(level, 1); }
+  }
+  return { dprCap: cap, bloom, level };
+}
+
+const apgInitQ = apgInitialQuality();
+const apgQuality = {
+  level: apgInitQ.level, // compat: escalón inicial estimado (0=full, 1=reducido)
+  dprCap: apgInitQ.dprCap,
+  dpr: apgInitQ.dprCap, // DPR objetivo actual (continuo)
+  appliedDpr: 0, // último DPR aplicado al renderer (evita resize por microajustes)
+  bloomScale: apgInitQ.bloom, // multiplicador continuo del bloom (1 → 0.55)
+  lastAdjustAt: 0,
+  lastResizeAt: 0, // fpsElapsed del último resize aplicado (gate anti-hitch)
+};
 
 // Geometría base del octágono: caras planas arriba/abajo.
 const A = CONFIG.tunnel.apothem;
@@ -433,19 +465,21 @@ function buildRings(scene) {
   // Barras metálicas longitudinales en los vértices, donde coinciden dos
   // caras: recorren todo el pasillo, desde la pared de la puerta hasta el
   // final, y cortan el neón en las esquinas (como en la referencia).
+  // Segmentadas por tramo (como los anillos) para que la onda de ignición
+  // viaje por ellas vía instanceColor: material básico (el pulso entra por
+  // color, y el brillo plano se funde con la oscuridad del pasillo). Con
+  // MeshBasicMaterial el color base va en los instanceColor (mapa abajo).
   const railStartZ = CONFIG.tunnel.farZ + 0.03; // hasta la pared de la puerta
   const railEndZ = CONFIG.tunnel.nearZ; // boca lejana del pasillo
   const railLength = railEndZ - railStartZ;
-  const clampGeo = new THREE.BoxGeometry(0.3, 0.22, railLength);
-  const clampMat = new THREE.MeshStandardMaterial({
-    color: 0x1e2026,
-    metalness: 0.65,
-    roughness: 0.52,
-    emissive: 0x0b0c10,
-    emissiveIntensity: 0.2,
-  });
-  const clamps = new THREE.InstancedMesh(clampGeo, clampMat, 8);
+  const RAIL_SEGS = Math.ceil(railLength / 2.5);
+  const segLen = railLength / RAIL_SEGS;
+  const clampGeo = new THREE.BoxGeometry(0.3, 0.22, segLen * 0.94);
+  const clampMat = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: true });
+  const clamps = new THREE.InstancedMesh(clampGeo, clampMat, RAIL_SEGS * 8);
   clamps.frustumCulled = false;
+  const clampSegs = []; // { ids:[8], ringIndex } por tramo, para la onda
+  const clampBase = new THREE.Color(0x11131a); // base oscura (sin luz, plano)
 
   const ringColor = new THREE.Color(CONFIG.colors.ring);
   const list = [];
@@ -468,25 +502,59 @@ function buildRings(scene) {
     list.push(ring);
   }
 
-  // Una barra continua por vértice (8 aristas), apoyada en la esquina entre
-  // dos paneles y por delante de los extremos de las tiras de cada anillo.
-  for (let k = 0; k < 8; k++) {
-    const vertex = Math.PI / 8 + (k * Math.PI) / 4;
-    const railRadius = R - 0.14;
-    _dummy.position.set(
-      Math.cos(vertex) * railRadius,
-      Math.sin(vertex) * railRadius,
-      railStartZ + railLength / 2
-    );
-    _dummy.rotation.set(0, 0, vertex + Math.PI / 2);
-    _dummy.scale.set(1, 1, 1);
-    _dummy.updateMatrix();
-    clamps.setMatrixAt(k, _dummy.matrix);
+  // Barras segmentadas por vértice (8 aristas × RAIL_SEGS tramos), apoyadas
+  // en la esquina entre dos paneles y por delante de las tiras de anillo.
+  // Cada tramo se amarra al anillo más cercano para la onda de ignición.
+  let clampIndex = 0;
+  for (let s = 0; s < RAIL_SEGS; s++) {
+    const zc = railStartZ + segLen * (s + 0.5);
+    const seg = { ids: [], ringIndex: Math.max(0, Math.min(count - 1, Math.round((zc - firstZ) / spacing))) };
+    for (let k = 0; k < 8; k++) {
+      const vertex = Math.PI / 8 + (k * Math.PI) / 4;
+      const railRadius = R - 0.14;
+      _dummy.position.set(Math.cos(vertex) * railRadius, Math.sin(vertex) * railRadius, zc);
+      _dummy.rotation.set(0, 0, vertex + Math.PI / 2);
+      _dummy.scale.set(1, 1, 1);
+      _dummy.updateMatrix();
+      clamps.setMatrixAt(clampIndex, _dummy.matrix);
+      clamps.setColorAt(clampIndex, clampBase);
+      seg.ids.push(clampIndex);
+      clampIndex++;
+    }
+    clampSegs.push(seg);
   }
   mesh.instanceMatrix.needsUpdate = true;
   mesh.instanceColor.needsUpdate = true;
   clamps.instanceMatrix.needsUpdate = true;
+  if (clamps.instanceColor) clamps.instanceColor.needsUpdate = true;
   scene.add(mesh, clamps);
+
+  // Resplandor aditivo en el piso bajo cada anillo: reflejo simulado del
+  // neón sobre la pasarela (textura radial suave estirada, una instancia
+  // por anillo; su intensidad sigue el nivel de su anillo en el timeline).
+  const glowGeo = new THREE.PlaneGeometry(3.0, 2.3);
+  glowGeo.rotateX(-Math.PI / 2);
+  const glowMat = new THREE.MeshBasicMaterial({
+    map: glowTexture(),
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+  });
+  const glowMesh = new THREE.InstancedMesh(glowGeo, glowMat, count);
+  glowMesh.frustumCulled = false;
+  glowMesh.renderOrder = 2;
+  list.forEach((ring, i) => {
+    _dummy.position.set(0, -A + 0.14, ring.z);
+    _dummy.rotation.set(0, 0, 0);
+    _dummy.scale.set(1, 1, 1);
+    _dummy.updateMatrix();
+    glowMesh.setMatrixAt(i, _dummy.matrix);
+    glowMesh.setColorAt(i, _color.setRGB(0, 0, 0));
+  });
+  glowMesh.instanceMatrix.needsUpdate = true;
+  if (glowMesh.instanceColor) glowMesh.instanceColor.needsUpdate = true;
+  scene.add(glowMesh);
 
   // Tiras blancas del fondo: van sobre la pared de la puerta (no sobre las
   // caras del pasillo). UNA sola barra continua por esquina, centrada en la
@@ -516,7 +584,7 @@ function buildRings(scene) {
   accents.instanceMatrix.needsUpdate = true;
   scene.add(accents);
 
-  return { mesh, list, ringColor, accentMat };
+  return { mesh, list, ringColor, accentMat, clamps, clampSegs, clampBase, glowMesh };
 }
 
 /* ------------------------------------------------------------------------- */
@@ -882,6 +950,7 @@ const GrainVignetteShader = {
     uVignette: { value: CONFIG.grain.vignette },
     uCA: { value: 0 }, // aberración cromática radial (solo en flashes)
     uWarm: { value: 0 }, // halación cálida en highlights (fase del logo)
+    uBlur: { value: 0 }, // blur radial por velocidad del push-in (0 en reposo)
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -897,6 +966,7 @@ const GrainVignetteShader = {
     uniform float uVignette;
     uniform float uCA;
     uniform float uWarm;
+    uniform float uBlur;
     varying vec2 vUv;
 
     float hash(vec2 p) {
@@ -915,6 +985,21 @@ const GrainVignetteShader = {
       color.g = texture2D(tDiffuse, vUv).g;
       color.b = texture2D(tDiffuse, vUv - off).b;
       color.a = 1.0;
+
+      // Blur radial de movimiento: promedio de taps a lo largo del radio,
+      // mezclado según la velocidad del push-in y la distancia al centro
+      // (cero en el centro y en reposo: la imagen queda intacta).
+      if (uBlur > 0.001) {
+        vec3 blurAcc = vec3(0.0);
+        float radAmt = uBlur * 0.085 * (dot(dir, dir) * 4.0 + 0.2);
+        for (int i = 0; i < 5; i++) {
+          float f = (float(i) - 2.0) * 0.5;
+          blurAcc += texture2D(tDiffuse, vUv + dir * f * radAmt).rgb;
+        }
+        blurAcc /= 5.0;
+        float blurMix = clamp(uBlur * dot(dir, dir) * 4.0, 0.0, 0.8);
+        color.rgb = mix(color.rgb, blurAcc, blurMix);
+      }
 
       // Halación cálida: los highlights se tiñen de naranja en la fase del
       // logo/fondo (uWarm vuelve a 0 en el estado estable).
@@ -955,10 +1040,12 @@ function buildPostFX(renderer, scene, camera) {
 
   composer.addPass(new OutputPass());
 
-  // Antialiasing del render target (WebGL2).
+  // Antialiasing del render target (WebGL2). 2 muestras bastan: el bloom,
+  // el grano y la viñeta suavizan el resto; x4 disparaba el ancho de banda
+  // de la resolución MSAA, sobre todo con DPR alto.
   if (renderer.capabilities.isWebGL2) {
-    composer.renderTarget1.samples = 4;
-    composer.renderTarget2.samples = 4;
+    composer.renderTarget1.samples = 2;
+    composer.renderTarget2.samples = 2;
   }
 
   return { composer, bloom, grain };
@@ -995,6 +1082,9 @@ function createTimeline({ bloom, grain, rings, logo, door, pointLights, tunnel, 
     (ringCfg.count - 1) * timeline.ringStagger +
     timeline.ringRamp +
     0.5;
+  // Buffers reutilizables por frame (sin asignar memoria en el loop).
+  const ringLevels = new Float32Array(ringCfg.count);
+  const ringPulses = new Float32Array(ringCfg.count);
 
   // Logo: 2–3 parpadeos irregulares y estabilización (~0.7 s).
   const LOGO_FLICKER = [
@@ -1075,6 +1165,10 @@ function createTimeline({ bloom, grain, rings, logo, door, pointLights, tunnel, 
   function update(time) {
     const t = time - timeline.startDelay;
     const st = Math.max(0, t);
+    // El footer de la landing solo aparece cuando termina la secuencia
+    // (site.css lo mantiene oculto sin .apg-tunnel-done); al reiniciar con
+    // R, st vuelve a 0 y la clase se quita sola.
+    document.documentElement.classList.toggle('apg-tunnel-done', st >= seqEnd);
     // Breathing ligero y desfasado para que cada luz respire a su aire.
     const breath = (phase = 0, speed = 1.1, amp = 0.04) =>
       1 + amp * Math.sin(st * speed + phase);
@@ -1102,13 +1196,40 @@ function createTimeline({ bloom, grain, rings, logo, door, pointLights, tunnel, 
       }
     }
 
-    // 3) Anillos naranjas, uno por uno del fondo al frente.
+    // 3) Anillos naranjas, uno por uno del fondo al frente. Los niveles y
+    // pulsos por anillo se guardan para reutilizarlos en el resplandor del
+    // piso, la onda de los rails y la aberración cromática (sin recalcular).
     rings.list.forEach((ring, i) => {
       const level = ringLevel(i, st) * ringCfg.intensity * breath(i * 0.62);
+      ringLevels[i] = level;
+      const lt = st - (timeline.ringsAt + i * timeline.ringStagger);
+      ringPulses[i] = lt > 0 && lt < 0.9 ? Math.exp(-lt * 3.2) : 0;
       _color.copy(ringColor).multiplyScalar(level);
       for (const id of ring.ids) rings.mesh.setColorAt(id, _color);
     });
     rings.mesh.instanceColor.needsUpdate = true;
+
+    // Resplandor en el piso bajo cada anillo (reflejo simulado del neón).
+    if (rings.glowMesh) {
+      for (let i = 0; i < rings.list.length; i++) {
+        _color.copy(ringColor).multiplyScalar(ringLevels[i] * 0.3);
+        rings.glowMesh.setColorAt(i, _color);
+      }
+      if (rings.glowMesh.instanceColor) rings.glowMesh.instanceColor.needsUpdate = true;
+    }
+
+    // Onda de ignición viajando por los rails: cada tramo se enciende con
+    // el pulso de su anillo y se tiñe de naranja antes de asentarse.
+    if (rings.clamps && rings.clampSegs) {
+      for (const seg of rings.clampSegs) {
+        const p = ringPulses[seg.ringIndex] || 0;
+        const lv = ringLevels[seg.ringIndex] || 0;
+        _color.copy(rings.clampBase).multiplyScalar(1 + p * 0.7 + lv * 0.12);
+        if (p > 0.01) _color.lerp(ringColor, Math.min(1, p * 0.55)).multiplyScalar(1 + p * 1.3);
+        for (const id of seg.ids) rings.clamps.setColorAt(id, _color);
+      }
+      if (rings.clamps.instanceColor) rings.clamps.instanceColor.needsUpdate = true;
+    }
 
     // 1) Logo octagonal + estrella + halo.
     const lk = logoLevel(st);
@@ -1162,16 +1283,19 @@ function createTimeline({ bloom, grain, rings, logo, door, pointLights, tunnel, 
       );
     }
     if (st > seqEnd) target *= 1 + 0.025 * Math.sin((st - seqEnd) * 1.3);
-    bloom.strength = target * APG_QUALITY_BLOOM[apgQuality.level];
+    bloom.strength = target * apgQuality.bloomScale;
 
     // Grading cinematográfico: aberración cromática y grano extra solo en
     // los flashes (logo, parpadeo del fondo, ignición de anillos); halación
     // cálida en la fase del logo. En reposo final todo vuelve a cero.
     let ringPulse = 0;
     for (let i = 0; i < ringCfg.count; i++) {
-      const lt = st - (timeline.ringsAt + i * timeline.ringStagger);
-      if (lt > 0 && lt < 0.3) ringPulse = Math.max(ringPulse, 1 - lt / 0.3);
+      if (ringPulses[i] > ringPulse) ringPulse = ringPulses[i];
     }
+    // Blur radial por velocidad del push-in: pico a mitad del avance.
+    const pushU0 = smoothstep(timeline.ringsAt, timeline.ringsAt + 5.5, st);
+    const pushU1 = smoothstep(timeline.ringsAt, timeline.ringsAt + 5.5, st + 0.08);
+    grain.uniforms.uBlur.value = Math.min(1, ((pushU1 - pushU0) / 0.08) * 3.2);
     const bgAct = Math.min(1, Math.abs(bgLevel(st) - bgLevel(st - 0.06)) * 7);
     const flash = Math.max(starFlash * 0.7, bgAct, ringPulse * 0.6);
     grain.uniforms.uCA.value = Math.min(
@@ -1210,12 +1334,17 @@ function init() {
   try {
     renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      // Sin AA en el framebuffer por defecto: el composer renderiza la
+      // escena a su render target (con su propio MSAA) y el canvas solo
+      // recibe el quad final con OutputPass.
+      antialias: false,
       powerPreference: 'high-performance',
     });
     if (!renderer.getContext()) throw new Error('WebGL no disponible');
   } catch (error) {
     console.warn('[apg-tunnel] WebGL no disponible; se mantiene la imagen de fondo.', error);
+    // Sin WebGL no hay secuencia: el footer se muestra de inmediato.
+    document.documentElement.classList.add('apg-tunnel-done');
     canvas.style.display = 'none';
     // La imagen de respaldo solo se carga si WebGL falla (ahorro en el caso
     // normal, en que el canvas la tapa por completo).
@@ -1244,9 +1373,11 @@ function init() {
   const logo = buildLogo(scene);
   const atmosphere = buildAtmosphere(scene);
 
-  // Luces de relleno naranjas repartidas por el túnel (4, sin sombras).
-  // La primera se salta el anillo de la puerta para no teñir la esclusa.
-  const pointLights = [2, 7, 12, 17].map((ringIndex) => {
+  // Luces de relleno naranjas repartidas por el túnel (2, sin sombras).
+  // Cada luz de punto se evalúa por fragmento en todos los materiales
+  // estándar; con 2 bien espaciadas + ambiental/hemisférico el modelado
+  // se lee igual y el bucle de iluminación cuesta menos de la mitad.
+  const pointLights = [5, 13].map((ringIndex) => {
     const ring = rings.list[ringIndex];
     const light = new THREE.PointLight(0xff4a16, 0, 20, 2);
     light.position.set(0, 0.2, ring.z);
@@ -1262,12 +1393,17 @@ function init() {
   function resize() {
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, APG_QUALITY_DPR[apgQuality.level]);
+    const dpr = Math.min(window.devicePixelRatio || 1, apgQuality.dprCap, apgQuality.dpr);
+    apgQuality.appliedDpr = dpr;
 
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     composer.setPixelRatio(dpr);
     composer.setSize(w, h);
+    // Bloom a un cuarto de resolución lineal: su setSize ya divide entre 2
+    // (mitad), así que le pasamos la mitad de la mitad. El halo es difuso
+    // por naturaleza; el ahorro de fill es ~4x frente a media resolución.
+    bloom.setSize(Math.round((w * dpr) / 2), Math.round((h * dpr) / 2));
 
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -1277,7 +1413,17 @@ function init() {
   window.addEventListener('resize', resize);
 
   /* --------------------------- animación ------------------------------ */
-  const state = { time: 0, cameraTime: 0, cameraPaused: false, scrollEl: null };
+  const state = { time: 0, cameraTime: 0, cameraPaused: false, scrollEl: null, renders: 0 };
+
+  /* Reloj absoluto: la pose de cámara y el timeline se muestrean como
+     f(tiempo real) en cada frame presentado, en vez de acumular dt con
+     clamp. Si un frame se alarga (drop), la pose salta a la hora correcta
+     con velocidad uniforme en vez de dilatar la animación y recuperarse a
+     tirones. Las épocas se desplazan en pausa/stop/seek/restart. */
+  let clockEpoch = performance.now();
+  let camEpoch = clockEpoch;
+  let stoppedAt = 0;
+  let lastFrameNow = 0;
 
   // Parallax con el ratón (suavizado por lerp; se congela con Espacio).
   let mouseTX = 0;
@@ -1300,32 +1446,56 @@ function init() {
     if (!state.scrollEl) state.scrollEl = document.querySelector('.scroll-content');
     const el = state.scrollEl;
     let pos = window.scrollY || 0;
-    if (el) {
+    const sb = window.smooth_scrollbar;
+    if (sb && sb.offset) {
+      // Ruta rápida: el scrollbar ya lleva el offset; nada que parsear.
+      pos = sb.offset.y || 0;
+    } else if (el) {
       try {
-        pos = -new DOMMatrixReadOnly(window.getComputedStyle(el).transform).m42;
+        // El scrollbar pone el transform inline cada frame: leerlo del style
+        // evita forzar un recalculo de estilos por frame con getComputedStyle.
+        const inline = el.style.transform || '';
+        const m3 = inline.match(/translate3d\([^,]+,\s*([-0-9.]+)px/i) ||
+          inline.match(/translateY\((-?[0-9.]+)px\)/i);
+        if (m3) {
+          pos = -parseFloat(m3[1]);
+        } else if (inline) {
+          pos = -new DOMMatrixReadOnly(inline).m42;
+        } else {
+          pos = -new DOMMatrixReadOnly(window.getComputedStyle(el).transform).m42;
+        }
       } catch (e) {
-        /* sin transform: se usa window.scrollY */
+        /* sin transform legible: se usa window.scrollY */
       }
     }
     const max = Math.max(1, window.innerHeight * 0.9);
     return THREE.MathUtils.clamp(pos / max, 0, 1);
   }
 
-  function updateCamera() {
+  function updateCamera(dt = 1 / 60) {
     const c = CONFIG.camera;
     const ct = state.cameraTime;
     const tl = CONFIG.timeline;
     const st = Math.max(0, ct - tl.startDelay);
     // Push-in lento ligado a la ignición de anillos (reloj de cámara: se
     // congela con Espacio igual que el resto del movimiento).
-    const push = -1.7 * smoothstep(tl.ringsAt, tl.ringsAt + 5.5, st);
-    // Micro-impulso de cámara en cada ignición de anillo.
+    const pushU = smoothstep(tl.ringsAt, tl.ringsAt + 5.5, st);
+    const push = -1.7 * pushU;
+    // Subida lenta hacia el portal/logo durante el mismo avance: el
+    // encuadre final queda más centrado en la compuerta.
+    const rise = 0.45 * pushU;
+    // Micro-impulso de cámara en cada ignición de anillo. Pulso suave
+    // (ventana Hann: arranca y termina en 0 con velocidad 0 en los extremos).
+    // La versión anterior usaba exp(-lt*8), que saltaba de 0 a -0.07 en UN
+    // frame en cada anillo: tirones visibles sobre el push-in continuo.
     let kickZ = 0;
     let kickRoll = 0;
     for (let i = 0; i < 16; i++) {
       const lt = st - (tl.ringsAt + i * tl.ringStagger);
       if (lt > 0 && lt < 0.6) {
-        kickZ -= Math.exp(-lt * 8) * 0.07;
+        const u = lt / 0.6;
+        const hann = Math.sin(Math.PI * u);
+        kickZ -= hann * hann * 0.075;
         kickRoll += Math.exp(-lt * 9) * Math.sin(lt * 22) * 0.004;
       }
     }
@@ -1335,34 +1505,42 @@ function init() {
     // Parallax de ratón suavizado (+ scroll: empuje hacia la puerta y leve
     // subida de cámara al entrar el contenido introductorio).
     if (!state.cameraPaused) {
-      mouseX += (mouseTX - mouseX) * 0.045;
-      mouseY += (mouseTY - mouseY) * 0.045;
+      // Damping exponencial por dt (no por frame): la misma respuesta a
+      // 60 y a 120 Hz. 2.8/s ≈ el 0.045 por frame anterior a 60 fps.
+      const k = 1 - Math.exp(-2.8 * dt);
+      mouseX += (mouseTX - mouseX) * k;
+      mouseY += (mouseTY - mouseY) * k;
     }
     const sp = scrollProgress();
     camera.position.set(
       handX + mouseX * 0.32,
-      c.y + Math.sin(ct * 0.045) * c.swayAmp + handY - mouseY * 0.2 + sp * 0.35,
+      c.y + rise + Math.sin(ct * 0.045) * c.swayAmp + handY - mouseY * 0.2 + sp * 0.35,
       c.z + Math.sin(ct * c.dollySpeed) * c.dollyAmp + push + kickZ - sp * 2.0
     );
     camera.lookAt(mouseX * 0.9, -mouseY * 0.55, -60);
     camera.rotateZ(Math.sin(ct * 0.5) * 0.004 + kickRoll);
   }
 
-  const clock = new THREE.Clock();
   let raf = 0;
   let running = false;
 
   let fpsTime = 0;
   let fpsFrames = 0;
   let fpsElapsed = 0;
+  let renderTick = 0;
 
   function frame() {
     raf = requestAnimationFrame(frame);
-    const rawDt = clock.getDelta();
-    const dt = Math.min(rawDt, 0.05);
-    if (!state.cameraPaused) state.cameraTime += dt;
-    state.time += dt;
-    // Gobernador adaptativo: fps reales sostenidos por ventana de 1.5 s.
+    const now = performance.now();
+    const rawDt = lastFrameNow ? (now - lastFrameNow) / 1000 : 1 / 60;
+    lastFrameNow = now;
+    state.time = Math.max(0, (now - clockEpoch) / 1000);
+    if (!state.cameraPaused) state.cameraTime = Math.max(0, (now - camEpoch) / 1000);
+    const dt = Math.min(rawDt, 0.1); // solo para el damping del ratón
+    // Gobernador adaptativo CONTINUO: fps sostenidos por ventana de 1.5 s.
+    // Baja rápido si falta aire (<50 fps); sube despacio solo con holgura
+    // (>=59 fps y 4.5 s sin ajustes). El resize solo se aplica si el DPR
+    // objetivo se alejó >0.03 del aplicado (evita realocar a cada vuelta).
     fpsElapsed += rawDt;
     fpsTime += rawDt;
     fpsFrames++;
@@ -1370,29 +1548,70 @@ function init() {
       const avgFps = fpsFrames / fpsTime;
       fpsTime = 0;
       fpsFrames = 0;
-      if (fpsElapsed > 2.5 && avgFps < 45 && apgQuality.level < APG_QUALITY_DPR.length - 1) {
-        apgQuality.level++;
-        resize();
+      let changed = false;
+      if (avgFps < 50) {
+        const nd = Math.max(APG_DPR_MIN, apgQuality.dpr * 0.85);
+        if (nd < apgQuality.dpr) { apgQuality.dpr = nd; changed = true; }
+        apgQuality.bloomScale = Math.max(APG_BLOOM_MIN, apgQuality.bloomScale * 0.9);
+      } else if (avgFps >= 59 && fpsElapsed - apgQuality.lastAdjustAt > 4.5) {
+        const nd = Math.min(apgQuality.dprCap, apgQuality.dpr * 1.06);
+        if (nd > apgQuality.dpr) { apgQuality.dpr = nd; changed = true; }
+        if (apgQuality.bloomScale < 1) {
+          apgQuality.bloomScale = Math.min(1, apgQuality.bloomScale * 1.05);
+        }
+      }
+      if (changed) {
+        apgQuality.lastAdjustAt = fpsElapsed;
+        // Gate anti-hitch: resize() reasigna los render targets del composer
+        // (un tirón visible si cae en plena animación). Como mucho uno cada
+        // 3 s, salvo emergencia (<35 fps). El DPR objetivo queda pendiente
+        // y se aplica en cuanto el gate abre.
+        const sinceResize = fpsElapsed - apgQuality.lastResizeAt;
+        if (Math.abs(apgQuality.dpr - apgQuality.appliedDpr) > 0.03 &&
+            (sinceResize > 3 || avgFps < 35)) {
+          apgQuality.lastResizeAt = fpsElapsed;
+          resize();
+        }
       }
     }
     timeline.update(state.time);
-    updateCamera();
-    composer.render();
+    updateCamera(dt);
+    // Tras la intro el movimiento residual es lentísimo (sway/respiración):
+    // renderizar a 30 fps (frames alternos) ahorra la mitad de GPU/batería
+    // sin cambio perceptible. El reloj sigue avanzando con cada rAF.
+    renderTick++;
+    const idlePhase = state.time > CONFIG.timeline.startDelay + timeline.duration + 2.0;
+    if (!idlePhase || renderTick % 2 === 0) {
+      composer.render();
+      state.renders++;
+    }
   }
 
   function start() {
     if (running) return;
     running = true;
-    clock.getDelta(); // descarta el tiempo en pausa
+    if (stoppedAt) {
+      // Desplaza las épocas el hueco en pausa: los relojes no avanzan parados.
+      const gap = performance.now() - stoppedAt;
+      clockEpoch += gap;
+      if (!state.cameraPaused) camEpoch += gap;
+      stoppedAt = 0;
+    }
+    lastFrameNow = 0;
     frame();
   }
 
   function stop() {
     running = false;
+    stoppedAt = performance.now();
     cancelAnimationFrame(raf);
   }
 
   function restart() {
+    const now0 = performance.now();
+    clockEpoch = now0;
+    camEpoch = now0;
+    stoppedAt = running ? 0 : now0;
     state.time = 0;
     state.cameraTime = 0;
     timeline.update(0);
@@ -1428,6 +1647,11 @@ function init() {
     window.addEventListener('resize', () => composer.render());
   } else {
     updateCamera();
+    // Precalentamiento: compilar shaders de bloom/grading y asignar los
+    // render targets ANTES del primer frame visible. Sin esto, el primer
+    // composer.render() paraba el hilo ~50 ms en pleno arranque.
+    composer.render();
+    composer.render();
     start();
 
     if (window.IntersectionObserver) {
@@ -1464,6 +1688,9 @@ function init() {
             Math.sin(state.cameraTime * CONFIG.camera.dollySpeed) * CONFIG.camera.dollyAmp
         );
         camera.lookAt(0, 0, -60);
+      } else {
+        // Al reanudar, la época de cámara salta el tiempo en pausa.
+        camEpoch = performance.now() - state.cameraTime * 1000;
       }
     }
   });
@@ -1477,10 +1704,15 @@ function init() {
     camera,
     restart,
     seek: (seconds) => {
+      const nowS = performance.now();
+      clockEpoch = nowS - seconds * 1000;
+      camEpoch = clockEpoch;
       state.time = seconds;
+      state.cameraTime = seconds;
       timeline.update(seconds);
       updateCamera();
       composer.render();
+      state.renders++;
     },
   };
 }

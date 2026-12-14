@@ -97,25 +97,46 @@ display: none;
     <meta name="twitter:description" content="Apolograma Interactive Studio: branding, sitios web y experiencias inmersivas de realidad virtual desde Ciudad Juárez, Chihuahua." />
     <meta name="twitter:image" content="https://apolograma.com/wp-content/uploads/og-cover.jpg" />
     <link rel="canonical" href="https://apolograma.com/" />
-    <noscript><style>.preloader-wrap{display:none!important}body.hidden{visibility:visible!important}</style></noscript>
+    <!-- JSON-LD Structured Data for Home Page -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebPage",
+          "@id": "https://apolograma.com/#webpage",
+          "url": "https://apolograma.com/",
+          "name": "Apolograma – Interactive Studio",
+          "description": "Apolograma Interactive Studio: branding, sitios web y experiencias inmersivas de realidad virtual desde Ciudad Juárez, Chihuahua.",
+          "isPartOf": {
+            "@id": "https://apolograma.com/#website"
+          },
+          "about": {
+            "@id": "https://apolograma.com/#organization"
+          },
+          "breadcrumb": {
+            "@id": "https://apolograma.com/#breadcrumb",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Inicio",
+                "item": "https://apolograma.com/"
+              }
+            ]
+          }
+        }
+      ]
+    }
+    </script>
   <script type="importmap">{"imports": {"three": "./assets/js/vendor/three/build/three.module.min.js", "three/addons/": "./assets/js/vendor/three/examples/jsm/"}}</script>
-</head>
+  </head>
 
-<body class="wp-singular page-template-default page page-id-108 wp-embed-responsive wp-theme-hervin hidden hidden-ball smooth-scroll">
+<body class="wp-singular page-template-default page page-id-108 smooth-scroll">
 
 	<main>
-    		<!-- Preloader -->
-        <div class="preloader-wrap">
-            <div class="outer">
-				<div class="inner">
-                    <div class="percentage" id="precent"></div>
-                    <div class="trackbar">
-                        <div class="loadbar"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!--/Preloader -->
+    		
   		
 		<!--Cd-main-content -->
 		<div class="cd-index cd-main-content">
@@ -126,11 +147,63 @@ display: none;
 				
 					<!-- Header -->
         <header class="classic-menu">
+  <!-- JSON-LD Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://apolograma.com/#organization",
+        "name": "Apolograma Interactive Studio",
+        "url": "https://apolograma.com/",
+        "logo": "https://apolograma.com/wp-content/uploads/2021/06/logo-01.png",
+        "sameAs": [
+          "https://www.behance.net/apologrstudio",
+          "https://www.facebook.com/apolograma",
+          "https://www.instagram.com/apolograma/"
+        ],
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "telephone": "+52-656-837-6616",
+          "contactType": "customer service",
+          "email": "contacto@apolograma.com",
+          "availableLanguage": ["Spanish", "English"]
+        },
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Bulevar Tomás Fernández 7818, Interior 8, Plaza Cantera",
+          "addressLocality": "Ciudad Juárez",
+          "addressRegion": "Chihuahua",
+          "postalCode": "32472",
+          "addressCountry": "MX"
+        }
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://apolograma.com/#website",
+        "url": "https://apolograma.com/",
+        "name": "Apolograma Interactive Studio",
+        "publisher": {
+          "@id": "https://apolograma.com/#organization"
+        },
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": {
+            "@type": "EntryPoint",
+            "urlTemplate": "https://apolograma.com/search?q={search_term_string}"
+          },
+          "query-input": "required name=search_term_string"
+        }
+      }
+    ]
+  }
+  </script>
             <div id="header-container">
             
 				<!-- Logo -->
 				<div id="logo" class="hide-ball">
-					<a class="ajax-link" data-type="page-transition" href="./">
+					<a href="./">
 						<img class="black-logo" src="wp-content/uploads/2021/06/logo-02.png" alt="Logo Black">
 						<img class="white-logo" src="wp-content/uploads/2021/06/logo-01.png" alt="Logo White">
 					</a>
@@ -140,9 +213,9 @@ display: none;
 								<div class="header-middle">                
 									
                 </div>				
-							<nav class="menu-primary-menu-container"><div class="nav-height"><div class="outer"><div class="inner"><ul id="menu-primary-menu" data-breakpoint="1025" class="flexnav menu"><li id="menu-item-174" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-home menu-item-174 link menu-timeline"><a href="portafolio/" data-type="page-transition" class="ajax-link"><span data-hover="Portafolio">Portafolio</span></a></li>
-<li id="menu-item-170" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-170 link menu-timeline"><a href="about/" data-type="page-transition" class="ajax-link"><span data-hover="Acerca de">Acerca de</span></a></li>
-<li id="menu-item-172" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-172 link menu-timeline"><a href="contact/" data-type="page-transition" class="ajax-link"><span data-hover="Contacto">Contacto</span></a></li>
+							<nav class="menu-primary-menu-container"><div class="nav-height"><div class="outer"><div class="inner"><ul id="menu-primary-menu" data-breakpoint="1025" class="flexnav menu"><li id="menu-item-174" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-home menu-item-174 link menu-timeline"><a href="portafolio/"><span data-hover="Portafolio">Portafolio</span></a></li>
+<li id="menu-item-170" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-170 link menu-timeline"><a href="about/"><span data-hover="Acerca de">Acerca de</span></a></li>
+<li id="menu-item-172" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-172 link menu-timeline"><a href="contact/"><span data-hover="Contacto">Contacto</span></a></li>
 </ul></div></div></div></nav>		
 				<!-- Menu Burger -->
                 <div class="button-wrap right  menu">
@@ -190,15 +263,25 @@ display: none;
 			<div id="main-content">
 				<div id="main-page-content">
 <div class="wp-block-hervin-gutenberg-container row_padding_top text-align-center small apg-veil-run" style="background-color:transparent;text-align:left">
-  <p>Una mente abierta y curiosa, permite ver más allá de lo conocido. Una nueva posibilidad, conexión o relación puede provocar una invención. La imaginación siempre ha sido el motor de un cerebro que no conoce los límites. Que cree que todo es posible.</p><p>Somos un estudio que crea experiencias de inmersión con alma y corazón para todos, en donde sea. No estamos aquí por los juegos (aunque nos gusten), estamos aquí para crear experiencias, contar historias, crear nuevos mundos e imaginar mil más.</p><p>Buscamos colaborar con cualquiera que vea más allá, que crea en un nuevo enfoque para elevarse del campo porque así, y sólo así, podrás darte a notar y levantarte por encima de lo ordinario.</p>
+  <p>Creamos marcas, diseño, campañas, sitios web, realidad virtual, aumentada y videojuegos con alma y corazón.
+  </p>
 </div>
 				</div>
 			</div>
 			<!--/Main Content-->
 		</div>
         <!--/Main -->
-						<!-- Footer -->
-						<footer class="hidden">
+
+			
+						</div>
+						
+						</div>
+			<!--/Page Content -->
+		</div>
+		<!--/Cd-main-content -->
+	</main>
+<!-- Footer -->
+						<footer role="contentinfo">
 			                <div id="footer-container">
                 	
 											                    <div id="backtotop" class="button-wrap left">
@@ -225,51 +308,30 @@ display: none;
                 </div>
             </footer>
             <!--/Footer -->
-			
-						</div>
-						
-						</div>
-			<!--/Page Content -->
-		</div>
-		<!--/Cd-main-content -->
-	</main>
 	<!--/Main -->	
 	
-	<div class="cd-cover-layer"></div>
-    <div id="magic-cursor" >
+	<div id="magic-cursor" >
         <div id="ball">
         	<div id="hold-event"></div>
         	<div id="ball-loader"></div>
         </div>
     </div>
-    <div id="clone-image"></div>
-    <div id="rotate-device"></div>
-<script defer type="text/javascript" src="wp-content/themes/hervin/js/modernizr.js?ver=6.8.1" id="modernizr-js"></script>
-<script defer type="text/javascript" src="wp-content/themes/hervin/js/scrollmagic.min.js?ver=6.8.1" id="scrollmagic-js"></script>
-<script defer type="text/javascript" src="wp-content/themes/hervin/js/animation.gsap.min.js?ver=6.8.1" id="animation-gsap-js"></script>
-<script defer type="text/javascript" src="wp-content/themes/hervin/js/jquery.flexnav.min.js?ver=6.8.1" id="jquery-flexnav-js"></script>
-<script defer type="text/javascript" src="wp-content/themes/hervin/js/jquery.waitforimages.js?ver=6.8.1" id="jquery-waitforimages-js"></script>
-<script defer type="text/javascript" src="wp-content/themes/hervin/js/appear.js?ver=6.8.1" id="appear-js"></script>
-<script defer type="text/javascript" src="wp-content/themes/hervin/js/owl.carousel.min.js?ver=6.8.1" id="owl-carousel-js"></script>
-<script defer type="text/javascript" src="wp-content/themes/hervin/js/jquery.magnific-popup.min.js?ver=6.8.1" id="jquery-magnific-popup-js"></script>
-<script defer type="text/javascript" src="wp-content/themes/hervin/js/jquery.justifiedGallery.js?ver=6.8.1" id="jquery-justifiedgallery-js"></script>
-<script defer type="text/javascript" src="wp-content/themes/hervin/js/isotope.pkgd.js?ver=6.8.1" id="isotope-pkgd-js"></script>
-<script defer type="text/javascript" src="wp-content/themes/hervin/js/packery-mode.pkgd.js?ver=6.8.1" id="packery-mode-pkd-js"></script>
-<script defer type="text/javascript" src="wp-content/themes/hervin/js/fitthumbs.js?ver=6.8.1" id="fitthumbs-js"></script>
-<script defer type="text/javascript" src="wp-content/themes/hervin/js/jquery.scrollto.min.js?ver=6.8.1" id="jquery-scrollto-js"></script>
-<script defer type="text/javascript" src="wp-content/themes/hervin/js/tweenmax.min.js?ver=6.8.1" id="tweenmax-js"></script>
-<script defer type="text/javascript" src="wp-content/themes/hervin/js/wheel-indicator.js?ver=6.8.1" id="wheel-indicator-js"></script>
+    <script defer type="text/javascript" src="wp-content/themes/hervin/js/jquery.flexnav.min.js?ver=6.8.1" id="jquery-flexnav-js"></script>
 <script defer type="text/javascript" src="wp-content/themes/hervin/js/swiper.min.js?ver=6.8.1" id="swiper-js"></script>
 <script defer type="text/javascript" src="wp-content/themes/hervin/js/smooth-scrollbar.min.js?ver=6.8.1" id="smooth-scrollbar-js"></script>
 <script type="text/javascript" id="hervin-scripts-js-extra">
 /* <![CDATA[ */
-var ClapatHervinThemeOptions = {"enable_ajax":"0","enable_preloader":"1"};
+var ClapatHervinThemeOptions = {"enable_ajax":"0","enable_preloader":"0"};
 var ClapatMapOptions = {"map_marker_image":"https:\/\/apolograma.com\/wp-content\/themes\/hervin\/images\/marker.png","map_address":"Bulevar Tom\u00e1s Fern\u00e1ndez 7818-interior 8, Plaza Cantera, 32472 Ju\u00e1rez, Chih.","map_zoom":"16","marker_title":"Apolograma","marker_text":"Interactive Studio","map_type":"satellite","map_api_key":""};
 /* ]]> */
 </script>
 <script defer type="text/javascript" src="wp-content/themes/hervin/js/scripts.js?ver=6.8.1" id="hervin-scripts-js"></script>
     <script src="assets/js/site.js" defer></script>
-  <script type="module" src="assets/js/apg-tunnel3d.js"></script>
+<script type="module">
+if (document.querySelector('#apg-tunnel-canvas')) {
+  import('/assets/js/apg-tunnel3d.js');
+}
+</script>
   <script>
     // Si el módulo del túnel no arranca, restaura la imagen de fondo del hero.
     window.setTimeout(function () {

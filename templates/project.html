@@ -98,25 +98,70 @@ a, a:hover, a:active, a:visited { color: white; }
     <meta name="twitter:description" content="%%DESCRIPTION%%" />
     <meta name="twitter:image" content="%%OG_IMAGE%%" />
     <link rel="canonical" href="%%CANONICAL%%" />
-    <noscript><style>.preloader-wrap{display:none!important}body.hidden{visibility:visible!important}</style></noscript>
+    <!-- JSON-LD Structured Data for Project Page -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebPage",
+          "@id": "%%CANONICAL%%#webpage",
+          "url": "%%CANONICAL%%",
+          "name": "%%TITLE%%",
+          "description": "%%DESCRIPTION%%",
+          "isPartOf": {
+            "@id": "https://apolograma.com/#website"
+          },
+          "about": {
+            "@type": "CreativeWork",
+            "name": "%%TITLE%%",
+            "description": "%%DESCRIPTION%%",
+            "image": "%%OG_IMAGE%%",
+            "creator": {
+              "@id": "https://apolograma.com/#organization"
+            },
+            "datePublished": "%%YEAR%%-01-01",
+            "keywords": "%%CATEGORY%%"
+          },
+          "image": {
+            "@type": "ImageObject",
+            "contentUrl": "%%OG_IMAGE%%",
+            "caption": "%%TITLE%%"
+          }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": "%%CANONICAL%%#breadcrumb",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Inicio",
+              "item": "https://apolograma.com/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Portafolio",
+              "item": "https://apolograma.com/portafolio/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": "%%TITLE%%",
+              "item": "%%CANONICAL%%"
+            }
+          ]
+        }
+      ]
+    }
+    </script>
   </head>
 
-<body class="hervin_portfolio-template-default single single-hervin_portfolio postid-475 wp-embed-responsive hidden hidden-ball smooth-scroll">
+<body class="hervin_portfolio-template-default single single-hervin_portfolio postid-475 smooth-scroll">
 
 	<main>
-    		<!-- Preloader -->
-        <div class="preloader-wrap">
-            <div class="outer">
-				<div class="inner">
-                    <div class="percentage" id="precent"></div>
-                    <div class="trackbar">
-                        <div class="loadbar"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!--/Preloader -->
-  		
+
 		<!--Cd-main-content -->
 		<div class="cd-index cd-main-content">
 			
@@ -130,7 +175,7 @@ a, a:hover, a:active, a:visited { color: white; }
             
 				<!-- Logo -->
 				<div id="logo" class="hide-ball">
-					<a class="ajax-link" data-type="page-transition" href="/">
+					<a href="/">
 						<img class="black-logo" src="/wp-content/uploads/2021/06/logo-02.png" alt="Logo Black">
 						<img class="white-logo" src="/wp-content/uploads/2021/06/logo-01.png" alt="Logo White">
 					</a>
@@ -140,9 +185,9 @@ a, a:hover, a:active, a:visited { color: white; }
 								<div class="header-middle">                
 									
                 </div>				
-							<nav class="menu-primary-menu-container"><div class="nav-height"><div class="outer"><div class="inner"><ul id="menu-primary-menu" data-breakpoint="1025" class="flexnav menu"><li id="menu-item-174" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-home menu-item-174 link menu-timeline"><a href="/" data-type="page-transition" class="ajax-link"><span data-hover="Portafolio">Portafolio</span></a></li>
-<li id="menu-item-170" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-170 link menu-timeline"><a href="/about/" data-type="page-transition" class="ajax-link"><span data-hover="Acerca de">Acerca de</span></a></li>
-<li id="menu-item-172" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-172 link menu-timeline"><a href="/contact/" data-type="page-transition" class="ajax-link"><span data-hover="Contacto">Contacto</span></a></li>
+							<nav class="menu-primary-menu-container"><div class="nav-height"><div class="outer"><div class="inner"><ul id="menu-primary-menu" data-breakpoint="1025" class="flexnav menu"><li id="menu-item-174" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-home menu-item-174 link menu-timeline"><a href="/portafolio/"><span data-hover="Portafolio">Portafolio</span></a></li>
+<li id="menu-item-170" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-170 link menu-timeline"><a href="/about/"><span data-hover="Acerca de">Acerca de</span></a></li>
+<li id="menu-item-172" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-172 link menu-timeline"><a href="/contact/"><span data-hover="Contacto">Contacto</span></a></li>
 </ul></div></div></div></nav>		
 				<!-- Menu Burger -->
                 <div class="button-wrap right  menu">
@@ -207,14 +252,14 @@ a, a:hover, a:active, a:visited { color: white; }
 				<div id="main-page-content">%%CONTENT%%
 				</div>
 				
-								<!-- Project Navigation --> <div id="project-nav"><div class="next-project-wrap"><div class="next-project-image"><div class="next-project-image-bg" style="background-image:url(%%NEXT_IMG%%)"></div></div><div class="next-project-title"><div class="inner"><div class="next-subtitle-info has-animation">SIGUIENTE PROYECTO</div><div class="has-animation" data-delay="150"><a class="main-title next-ajax-link-project hide-ball" data-type="page-transition" href="%%NEXT_URL%%">%%NEXT_TITLE%%</a></div><div class="next-subtitle-name">%%NEXT_SUBTITLE%%</div></div></div></div></div> <!--/Project Navigation -->				
+								<!-- Project Navigation --> <div id="project-nav"><div class="next-project-wrap"><div class="next-project-image"><div class="next-project-image-bg" style="background-image:url(%%NEXT_IMG%%)"></div></div><div class="next-project-title"><div class="inner"><div class="next-subtitle-info has-animation">SIGUIENTE PROYECTO</div><div class="has-animation" data-delay="150"><a class="main-title hide-ball" href="%%NEXT_URL%%">%%NEXT_TITLE%%</a></div><div class="next-subtitle-name">%%NEXT_SUBTITLE%%</div></div></div></div></div> <!--/Project Navigation -->				
 			</div>
 			<!--/Main Content-->
 			
 		</div>
 		<!-- /Main -->
 						<!-- Footer -->
-						<footer class="hidden">
+						<footer>
 			                <div id="footer-container">
                 	
 											                    <div id="backtotop" class="button-wrap left">
@@ -251,35 +296,18 @@ a, a:hover, a:active, a:visited { color: white; }
 	</main>
 	<!--/Main -->	
 	
-	<div class="cd-cover-layer"></div>
     <div id="magic-cursor" >
         <div id="ball">
         	<div id="hold-event"></div>
         	<div id="ball-loader"></div>
         </div>
     </div>
-    <div id="clone-image"></div>
-    <div id="rotate-device"></div>
-<script type='text/javascript' src='/wp-content/themes/hervin/js/modernizr.js?ver=5.8.2' id='modernizr-js'></script>
-<script type='text/javascript' src='/wp-content/themes/hervin/js/scrollmagic.min.js?ver=5.8.2' id='scrollmagic-js'></script>
-<script type='text/javascript' src='/wp-content/themes/hervin/js/animation.gsap.min.js?ver=5.8.2' id='animation-gsap-js'></script>
 <script type='text/javascript' src='/wp-content/themes/hervin/js/jquery.flexnav.min.js?ver=5.8.2' id='jquery-flexnav-js'></script>
-<script type='text/javascript' src='/wp-content/themes/hervin/js/jquery.waitforimages.js?ver=5.8.2' id='jquery-waitforimages-js'></script>
-<script type='text/javascript' src='/wp-content/themes/hervin/js/appear.js?ver=5.8.2' id='appear-js'></script>
-<script type='text/javascript' src='/wp-content/themes/hervin/js/owl.carousel.min.js?ver=5.8.2' id='owl-carousel-js'></script>
-<script type='text/javascript' src='/wp-content/themes/hervin/js/jquery.magnific-popup.min.js?ver=5.8.2' id='jquery-magnific-popup-js'></script>
-<script type='text/javascript' src='/wp-content/themes/hervin/js/jquery.justifiedGallery.js?ver=5.8.2' id='jquery-justifiedgallery-js'></script>
-<script type='text/javascript' src='/wp-content/themes/hervin/js/isotope.pkgd.js?ver=5.8.2' id='isotope-pkgd-js'></script>
-<script type='text/javascript' src='/wp-content/themes/hervin/js/packery-mode.pkgd.js?ver=5.8.2' id='packery-mode-pkd-js'></script>
-<script type='text/javascript' src='/wp-content/themes/hervin/js/fitthumbs.js?ver=5.8.2' id='fitthumbs-js'></script>
-<script type='text/javascript' src='/wp-content/themes/hervin/js/jquery.scrollto.min.js?ver=5.8.2' id='jquery-scrollto-js'></script>
-<script type='text/javascript' src='/wp-content/themes/hervin/js/tweenmax.min.js?ver=5.8.2' id='tweenmax-js'></script>
-<script type='text/javascript' src='/wp-content/themes/hervin/js/wheel-indicator.js?ver=5.8.2' id='wheel-indicator-js'></script>
 <script type='text/javascript' src='/wp-content/themes/hervin/js/swiper.min.js?ver=5.8.2' id='swiper-js'></script>
 <script type='text/javascript' src='/wp-content/themes/hervin/js/smooth-scrollbar.min.js?ver=5.8.2' id='smooth-scrollbar-js'></script>
 <script type='text/javascript' id='hervin-scripts-js-extra'>
 /* <![CDATA[ */
-var ClapatHervinThemeOptions = {"enable_ajax":"0","enable_preloader":"1"};
+var ClapatHervinThemeOptions = {"enable_ajax":"0","enable_preloader":"0"};
 var ClapatMapOptions = {"map_marker_image":"https:\/\/apolograma.com\/wp-content\/themes\/hervin\/images\/marker.png","map_address":"Bulevar Tom\u00e1s Fern\u00e1ndez 7818-interior 8, Plaza Cantera, 32472 Ju\u00e1rez, Chih.","map_zoom":"16","marker_title":"Apolograma","marker_text":"Interactive Studio","map_type":"satellite","map_api_key":""};
 /* ]]> */
 </script>

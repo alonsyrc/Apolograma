@@ -12,6 +12,16 @@
     el.textContent = apgYear;
   });
 
+  /* Footer de la landing: oculto hasta que termina la secuencia del túnel
+     (apg-tunnel3d.js pone .apg-tunnel-done). Red de seguridad: si el módulo
+     3D no cargó o se quedó detenido, mostrarlo igualmente a los 12 s
+     (la secuencia normal termina a los ~9.5 s). */
+  if (document.body.classList.contains('page-id-108')) {
+    window.setTimeout(function () {
+      document.documentElement.classList.add('apg-tunnel-done');
+    }, 12000);
+  }
+
   /* Safety net: the theme's preloader waits for every image. If a slow or
      flaky connection stalls that queue, reveal the page anyway. */
   window.setTimeout(function () {
@@ -25,6 +35,139 @@
     var header = document.getElementById('header-container');
     if (header) header.style.opacity = '1';
   }, 15000);
+
+  /* Skeleton para medios con background-image (showcase del portafolio y
+     miniaturas): el tema inyecta el fondo desde data-src; sondeamos la
+     misma URL para apagar el shimmer en cuanto la imagen esta lista. */
+  (function apgMediaBgSkeleton() {
+    var nodes = document.querySelectorAll('.section-image, .thumb-page, .item-image, .video-cover');
+    if (!nodes.length) return;
+    nodes.forEach(function (el) {
+      var url = el.getAttribute('data-src');
+      if (!url) return;
+      el.classList.add('apg-media-bg');
+      var sk = document.createElement('span');
+      sk.className = 'apg-bg-skeleton';
+      sk.setAttribute('aria-hidden', 'true');
+      el.appendChild(sk);
+      var done = function () {
+        sk.classList.add('apg-done');
+        window.setTimeout(function () { if (sk.parentNode) sk.parentNode.removeChild(sk); }, 600);
+      };
+      var probe = new Image();
+      probe.onload = done;
+      probe.onerror = done;
+      probe.src = url;
+    });
+  })();
+
+  /* Revelado escalonado de la galeria de proyecto (.apg-reveal) y de los
+     .has-animation heredados del tema (ScrollMagic ya no se carga).
+     Las imagenes son casi de pantalla completa, asi que el escalonado se
+     aplica a las figuras que entran juntas (carga inicial, pantallas
+     altas o scroll rapido) y se encadena con el ultimo revelado para que
+     dos animaciones consecutivas nunca se pisen. */
+  (function apgStaggerReveal() {
+    var items = Array.prototype.slice.call(document.querySelectorAll('.apg-reveal, .has-animation'));
+    if (!items.length) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      items.forEach(function (el) { el.classList.add('apg-in'); });
+      return;
+    }
+    var STEP = 110;
+    var lastStart = 0;
+    var ticking = false;
+
+    function check() {
+      ticking = false;
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      var line = vh * 0.94;
+      var batch = [];
+      for (var i = 0; i < items.length; i++) {
+        var el = items[i];
+        if (el.__apgRevealed) continue;
+        var r = el.getBoundingClientRect();
+        if (r.height === 0) continue;
+        if (r.bottom <= 0) {
+          // Ya quedo por encima del viewport (salto/ancla): visible sin animar.
+          el.__apgRevealed = true;
+          el.classList.add('apg-in');
+          continue;
+        }
+        if (r.top < line) {
+          el.__apgRevealed = true;
+          batch.push({ el: el, top: r.top });
+        }
+      }
+      if (!batch.length) return;
+      batch.sort(function (a, b) { return a.top - b.top; });
+      var now = (window.performance && performance.now) ? performance.now() : Date.now();
+      var start = Math.max(now, lastStart);
+      batch.forEach(function (item) {
+        // data-delay heredado del tema (p. ej. titulo "siguiente proyecto").
+        var base = parseInt(item.el.getAttribute('data-delay') || '0', 10) || 0;
+        var delay = Math.max(0, Math.round(start - now)) + base;
+        item.el.style.setProperty('--apg-d', delay + 'ms');
+        item.el.classList.add('apg-in');
+        start += STEP;
+      });
+      lastStart = start;
+    }
+
+    function schedule() {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(check);
+    }
+
+    // El scrollbar suave del tema se crea en su ready (posterior a este
+    // script defer): esperamos a que exista y nos suscribimos a su scroll.
+    var tries = 0;
+    (function attach() {
+      var sb = window.smooth_scrollbar;
+      if (sb && typeof sb.addListener === 'function') {
+        sb.addListener(schedule);
+        schedule();
+        return;
+      }
+      if (tries++ < 120) {
+        window.setTimeout(attach, 50);
+        return;
+      }
+      schedule();
+    })();
+
+    // Respaldo para scroll nativo (o si el scrollbar suave no existe).
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    window.addEventListener('load', schedule);
+    window.setTimeout(schedule, 400);
+  })();
+
+  /* Skeleton del mapa de Google: el evento load del iframe no sirve (se
+     dispara con el documento inicial about:blank antes de navegar). Se
+     espera a que la respuesta del documento del mapa termine según la
+     Performance Timeline; tope de 6 s por si la API no lo reporta. */
+  document.querySelectorAll('.apolograma-gmap').forEach(function (f) {
+    var sk = f.parentElement && f.parentElement.querySelector('.apg-skeleton');
+    var done = function () {
+      f.classList.add('apg-loaded');
+      if (sk) sk.classList.add('apg-loaded');
+    };
+    var t0 = window.performance && performance.now();
+    var poll = window.setInterval(function () {
+      var finished = false;
+      try {
+        finished = performance.getEntriesByType('resource').some(function (e) {
+          return e.name.indexOf('google.com/maps') !== -1 && e.responseEnd > 0;
+        });
+      } catch (e) { /* sin Performance Timeline: manda el tope */ }
+      if (finished || (t0 && performance.now() - t0 > 6000)) {
+        window.clearInterval(poll);
+        done();
+      }
+    }, 200);
+  });
 
   /* Open external links safely */
   document.querySelectorAll('a[target="_blank"]').forEach(function (a) {
@@ -169,14 +312,98 @@
         transform: 'translate(' + d[0] + ',' + d[1] + ') rotate(' + d[2] + ')',
       }));
     });
-    // Pilastras verticales POR ENCIMA de todo lo demás de la pared: se
-    // dibujan las últimas del SVG y cruzan por delante de las diagonales
-    // blancas, la junta y el muro, continuas de arriba abajo.
-    wall.appendChild(svgEl('rect', { x: 18.2, y: 18, width: 2.0, height: 76, fill: '#2b242c' }));
-    wall.appendChild(svgEl('rect', { x: 79.8, y: 18, width: 2.0, height: 76, fill: '#2b242c' }));
+    // Vigas verticales POR ENCIMA de todo lo demás de la pared: se dibujan
+    // las últimas del SVG y cruzan por delante de las diagonales blancas.
+    // Gruesas (3.4) y con los extremos recortados siguiendo los bordes del
+    // octágono: llegan al ras del muro arriba y abajo, sin pasarse hacia
+    // los paneles ni la puerta.
+    wall.appendChild(svgEl('polygon', { points: '17.5,19.8 20.9,16.4 20.9,83.6 17.5,80.2', fill: '#2b242c' }));
+    wall.appendChild(svgEl('polygon', { points: '79.1,16.4 82.5,19.8 82.5,80.2 79.1,83.6', fill: '#2b242c' }));
     wall.appendChild(svgEl('rect', { x: 17.9, y: 52.4, width: 2.6, height: 4.2, fill: '#3d3a40', opacity: '0.85' }));
     wall.appendChild(svgEl('rect', { x: 79.5, y: 52.4, width: 2.6, height: 4.2, fill: '#3d3a40', opacity: '0.85' }));
     overlay.appendChild(wall);
+
+    // Placas segmentadas como en el modelo 3D (buildTunnel): por cara y por
+    // tramo de 2.5u, con la distribución real de placas del pasillo:
+    //  - caras diagonales: placa ancha centrada (66% del tramo)
+    //  - cara superior: placa angosta centrada (68%)
+    //  - caras laterales: placa media-baja, desplazada hacia el piso (60%)
+    //  - cara inferior: SIN placas, escalones de pasarela al centro (88%)
+    // Las bandas radiales siguen la perspectiva de los tramos reales
+    // (z=-50,-45,-40,-35,-30,-25,-20,-15,-10 → apotemas en esta vista).
+    var plates = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    plates.setAttribute('class', 'apg-octo-plates');
+    // viewBox extendido (-70..170): las placas cercanas a la cámara quedan
+    // fuera del 0–100 clásico; con la caja CSS de 408vmin la escala en
+    // pantalla no cambia (1u = 1.7vmin) y esas placas sí se dibujan,
+    // cortadas por el borde del encuadre como en el 3D.
+    plates.setAttribute('viewBox', '-70 -70 240 240');
+    plates.setAttribute('aria-hidden', 'true');
+    // Bandas en unidades de apotema del viewBox (1u = 1.7vmin a escala de
+    // pared), en perspectiva: crecen hacia la cámara como los tramos del 3D
+    // (chicas junto al muro, grandes en primer plano) y sus juntas caen
+    // SOBRE las líneas de anillo (apotemas 35.5 / 47.9 / 64.3 / 86.5u), con
+    // aire a ambos lados: los anillos flotan entre placas, nunca las tocan
+    // ni las recortan en láminas.
+    var plateBands = [[18.5, 24.5], [26, 34], [37.3, 46.1], [49.7, 62.5], [66.1, 84.7], [88.8, 113]];
+    // Todas las placas se dibujan siempre, también las que el encuadre corta
+    // en el near plane (como en el 3D: los paneles cercanos salen del cuadro).
+    var FACE_PLATE = [
+      { w: 0.48, inset: 0.2, dy: 0, step: false },  // este (lateral)
+      { w: 0.6, inset: 0.17, dy: 0, step: false },     // diagonal inf-der
+      { w: 0.47, inset: 0.06, dy: 0, step: true },     // inferior = escalones
+      { w: 0.6, inset: 0.17, dy: 0, step: false },     // diagonal inf-izq
+      { w: 0.48, inset: 0.2, dy: 0, step: false },  // oeste (lateral)
+      { w: 0.6, inset: 0.17, dy: 0, step: false },     // diagonal sup-izq
+      { w: 0.37, inset: 0.16, dy: 0, step: false },    // superior (espina)
+      { w: 0.6, inset: 0.17, dy: 0, step: false },     // diagonal sup-der
+    ];
+    for (var pf = 0; pf < 8; pf++) {
+      var pa = (pf * 45 * Math.PI) / 180; // centro de la cara (0=este, horario en pantalla)
+      var ux = Math.cos(pa), uy = Math.sin(pa);
+      var vx = -Math.sin(pa), vy = Math.cos(pa);
+      var fp = FACE_PLATE[pf];
+      for (var pb = 0; pb < plateBands.length; pb++) {
+        var s0 = plateBands[pb][0], s1 = plateBands[pb][1];
+        var d0 = s0, d1 = s1;
+        // Peldaños (cara inferior): banda transversal casi de borde a borde
+        // entre barras, SIN contorno de placa — solo huella plana y el filo
+        // frontal iluminado. No son paneles como los de las demás caras.
+        var hwF = fp.step ? 0.97 : fp.w * 0.96;
+        var hw0 = d0 * Math.tan(Math.PI / 8) * hwF;
+        var hw1 = d1 * Math.tan(Math.PI / 8) * hwF;
+        var oy = fp.dy * (d0 + d1) / 2; // laterales: placa baja (hacia el piso)
+        var pts = [
+          (50 + ux * d0 - vx * hw0).toFixed(1) + ',' + (50 + uy * d0 - vy * hw0 + oy).toFixed(1),
+          (50 + ux * d0 + vx * hw0).toFixed(1) + ',' + (50 + uy * d0 + vy * hw0 + oy).toFixed(1),
+          (50 + ux * d1 + vx * hw1).toFixed(1) + ',' + (50 + uy * d1 + vy * hw1 + oy).toFixed(1),
+          (50 + ux * d1 - vx * hw1).toFixed(1) + ',' + (50 + uy * d1 - vy * hw1 + oy).toFixed(1),
+        ].join(' ');
+        if (fp.step) {
+          plates.appendChild(svgEl('polygon', {
+            points: pts,
+            fill: '#ffffff',
+            'fill-opacity': '0.1',
+          }));
+          // Filo frontal del peldaño (borde exterior, hacia la cámara).
+          plates.appendChild(svgEl('line', {
+            x1: (50 + ux * d1 - vx * hw1).toFixed(1), y1: (50 + uy * d1 - vy * hw1).toFixed(1),
+            x2: (50 + ux * d1 + vx * hw1).toFixed(1), y2: (50 + uy * d1 + vy * hw1).toFixed(1),
+            stroke: '#fff4e8', 'stroke-opacity': '0.5', 'stroke-width': '0.7',
+          }));
+        } else {
+          plates.appendChild(svgEl('polygon', {
+            points: pts,
+            fill: '#ffffff',
+            'fill-opacity': (pb + pf) % 2 ? '0.11' : '0.04',
+            stroke: '#fff4e8',
+            'stroke-opacity': '0.26',
+            'stroke-width': '0.35',
+          }));
+        }
+      }
+    }
+    overlay.appendChild(plates);
 
     // Anillos octagonales anidados como los del hero: 5 aros segmentados
     // en 8 tramos (hueco en cada vértice, como cortados por las barras de
@@ -745,29 +972,37 @@
     event.preventDefault();
     clear();
 
-    if (!form.checkValidity()) {
-      form.reportValidity();
-      say('Por favor revisa los campos marcados.', 'error');
-      return;
-    }
-
     var data = {
       name: (form.querySelector('[name="your-name"]') || {}).value || '',
       email: (form.querySelector('[name="your-email"]') || {}).value || '',
       message: (form.querySelector('[name="your-message"]') || {}).value || ''
     };
 
-    // 100% local: el mensaje se copia al portapapeles para pegarlo en un correo.
+    // Los campos CF7 no traen `required` nativo (solo clases): validar
+    // vacíos a mano además de la validez del correo.
+    var firstEmpty = !data.name.trim()
+      ? form.querySelector('[name="your-name"]')
+      : (!data.email.trim()
+        ? form.querySelector('[name="your-email"]')
+        : (!data.message.trim() ? form.querySelector('[name="your-message"]') : null));
+    if (firstEmpty || !form.checkValidity()) {
+      if (firstEmpty) firstEmpty.focus();
+      else form.reportValidity();
+      say('Por favor completa tu nombre, correo electrónico y mensaje.', 'error');
+      return;
+    }
+
+    // Sin servidor: al enviar se abre el cliente de correo del visitante
+    // con el mensaje ya armado (asunto + cuerpo con sus datos).
+    var subject = 'Nuevo mensaje desde apolograma.com' + (data.name ? ' de ' + data.name : '');
     var text =
-      'Asunto: Nuevo mensaje desde apolograma.com\n\n' +
       data.message + '\n\n—\nNombre: ' + data.name + '\nEmail: ' + data.email;
 
-    copyText(text).then(function () {
-      form.reset();
-      say('¡Gracias! Tu mensaje se copió al portapapeles: pégalo en un correo para ' + email + '.', 'success');
-    }).catch(function () {
-      say('Tu mensaje quedó listo en el formulario, pero no se pudo copiar. Escríbenos a ' + email + '.', 'error');
-    });
+    window.location.href =
+      'mailto:' + email +
+      '?subject=' + encodeURIComponent(subject) +
+      '&body=' + encodeURIComponent(text);
+    say('Se abrió tu cliente de correo con el mensaje listo para enviar a ' + email + '.', 'success');
   });
 
   /* Clear status when the visitor edits again */

@@ -139,7 +139,7 @@ function contentFor(p) {
         : { w: 1600, h: 900 };
       blocks.push(
         `<div class="wp-block-hervin-gutenberg-container full row_padding_top row_padding_bottom" style="background-color:transparent;text-align:left">` +
-        `<figure class="wp-block-image size-full has-animation apg-fit">` +
+        `<figure class="wp-block-image size-full apg-fit apg-reveal">` +
         `<video src="${esc(src)}" poster="${esc(ensureSlash(posterRaw))}" autoplay muted loop playsinline preload="metadata" width="${pDims.w}" height="${pDims.h}" aria-label="${esc(alt)}"></video>${cap}</figure></div>`
       );
       continue;
@@ -153,8 +153,10 @@ function contentFor(p) {
       : '';
     blocks.push(
       `<div class="wp-block-hervin-gutenberg-container full row_padding_top row_padding_bottom" style="background-color:transparent;text-align:left">` +
-      `<figure class="wp-block-image size-full has-animation apg-fit">` +
-      `<img loading="lazy" width="${w}" height="${h}" src="${esc(src)}"${srcset} alt="${esc(alt)}" class="wp-image-0" />${cap}</figure></div>`
+      `<figure class="wp-block-image size-full apg-fit apg-reveal">` +
+      `<div class="apg-skeleton" aria-hidden="true">` +
+      `<div class="apg-skeleton__shimmer"></div></div>` +
+      `<img loading="lazy" decoding="async" width="${w}" height="${h}" src="${esc(src)}"${srcset} alt="${esc(alt)}" class="wp-image-0 apg-img" onload="this.classList.add('apg-loaded'); if (this.previousElementSibling) this.previousElementSibling.classList.add('apg-loaded');">${cap}</figure></div>`
     );
   }
   if (p.behance) {
@@ -201,7 +203,7 @@ function updateHome(projects) {
     const num = nn(p.order ?? i + 1);
     const title = esc(String(p.shortTitle || p.title).toUpperCase());
     return `<li class="hide-ball" data-img="${esc(ensureSlash(p.hero))}">` +
-      `<a class="quick-title" data-type="page-transition" href="/${p.slug}/">` +
+      `<a class="quick-title" href="/${p.slug}/">` +
       `<div class="q-timeline">${title}<span>${num}</span>` +
       `<div class="q-cat">${esc(p.category || '')}</div></div></a></li>`;
   }).join('\n');
@@ -213,7 +215,7 @@ function updateHome(projects) {
     const sub = esc(p.category || '');
     return `<!-- Section Slide --><div class="swiper-slide" data-number="${num}" data-title="${title}" data-subtitle="${sub}">` +
       `<div class="img-mask"><div class="section-image" data-src="${esc(ensureSlash(p.hero))}"></div></div>` +
-      `<a class="title hide-ball" data-type="page-transition" href="/${p.slug}/">${title}<span>${num}</span></a>` +
+      `<a class="title hide-ball" href="/${p.slug}/">${title}<span>${num}</span></a>` +
       `<div class="subtitle">${sub}</div></div><!--/Section Slide -->`;
   }).join('\n');
   // .thumb-container: un .thumb-page por proyecto (el tema los empareja por
@@ -316,8 +318,7 @@ function stampPartials(projects) {
     if (act) {
       const [id, href] = act;
       h = h.replace(new RegExp(`(<li id="${id}" class="[^"]*)(")`), `$1 current-menu-item current_page_item active$2`);
-      h = h.replace(`<a href="${href}"`, `<a href="${href}" aria-current="page"`);
-      h = h.replace(new RegExp(`(<a href="${href}"[^>]*class="ajax-link)(")`), `$1 active$2`);
+      h = h.replace(`<a href="${href}"`, `<a href="${href}" aria-current="page" class="active"`);
     }
     return h;
   }
@@ -346,6 +347,69 @@ function stampPartials(projects) {
     }
   };
   walk(ROOT);
+}
+
+/* Limpieza de restos del tema Hervin en las páginas que no se regeneran
+   desde plantilla (landing, portafolio, about, contact, mapa y proyectos
+   custom): preloader, scripts sin uso, capas de transición/cursor,
+   clases muertas del <body> y los atributos ajax del tema. Idempotente:
+   corre en cada build junto a relativizeUrls(). Se conservan Swiper,
+   smooth-scrollbar y flexnav (scripts.js los usa en showcase, menú y
+   hero). GSAP/TweenMax ya no se carga: scripts.js trae al inicio un shim
+   propio (TweenMax/TweenLite/TimelineLite con rAF) que cubre las ~300
+   llamadas del tema. El nodo #magic-cursor queda oculto por CSS (el
+   ticker del tema lo busca en cada frame). */
+const APG_DEAD_SCRIPTS = 'modernizr\\.js|scrollmagic\\.min\\.js|animation\\.gsap\\.min\\.js|jquery\\.waitforimages\\.js|appear\\.js|owl\\.carousel\\.min\\.js|jquery\\.magnific-popup\\.min\\.js|jquery\\.justifiedGallery\\.js|isotope\\.pkgd\\.js|packery-mode\\.pkgd\\.js|fitthumbs\\.js|jquery\\.scrollto\\.min\\.js|wheel-indicator\\.js|tweenmax\\.min\\.js';
+function stripThemeLeftovers() {
+  const skip = new Set(['templates', 'admin', 'wp-content', 'wp-includes', 'node_modules', '.git']);
+  const bodyDrop = new Set(['hidden', 'hidden-ball', 'wp-embed-responsive', 'wp-theme-hervin']);
+  let changed = 0;
+  const walk = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, ent.name);
+      if (ent.isDirectory()) {
+        if (!skip.has(ent.name)) walk(p);
+        continue;
+      }
+      if (!ent.name.endsWith('.html')) continue;
+      let t = fs.readFileSync(p, 'utf8');
+      const before = t;
+      // Preloader del tema (bloque completo entre comentarios).
+      t = t.replace(/<!--\s*Preloader\s*-->[\s\S]*?<!--\/Preloader\s*-->/g, '');
+      // Respaldo <noscript> que solo escondia el preloader / body.hidden.
+      t = t.replace(/<noscript><style>\.preloader-wrap\{[^<]*<\/style><\/noscript>\s*/g, '');
+      // Scripts sin uso en el sitio actual.
+      t = t.replace(new RegExp(`<script[^>]*src=["'][^"']*(?:${APG_DEAD_SCRIPTS})[^"']*["'][^>]*></script>\\s*`, 'g'), '');
+      // Capas muertas: transición del tema y efectos del cursor custom.
+      t = t.replace(/<div class="cd-cover-layer"><\/div>\s*/g, '');
+      t = t.replace(/<div id="clone-image"><\/div>\s*/g, '');
+      t = t.replace(/<div id="rotate-device"><\/div>\s*/g, '');
+      // Clase muerta en el footer.
+      t = t.replace(/<footer class="hidden">/g, '<footer>');
+      // Clases muertas del <body>.
+      t = t.replace(/<body([^>]*?)class="([^"]*)"/, (m, pre, cls) => {
+        const kept = cls.split(/\s+/).filter((c) => c && !bodyDrop.has(c));
+        return `<body${pre}class="${kept.join(' ')}"`;
+      });
+      // Tokens ajax del tema fuera de cualquier class=""; si queda vacia, fuera el attr.
+      const ajaxTokens = new Set(['ajax-link', 'next-ajax-link-project', 'next-ajax-link-page']);
+      t = t.replace(/class="([^"]*)"/g, (m, cls) => {
+        if (!cls.split(/\s+/).some((c) => ajaxTokens.has(c))) return m;
+        const kept = cls.split(/\s+/).filter((c) => c && !ajaxTokens.has(c));
+        return kept.length ? `class="${kept.join(' ')}"` : '';
+      });
+      // data-type de la transición del tema (nuestra transición es .apg-transition).
+      t = t.replace(/\sdata-type="page-transition"/g, '');
+      // Preloader desactivado en las opciones del tema.
+      t = t.replace(/"enable_preloader":"1"/g, '"enable_preloader":"0"');
+      if (t !== before) {
+        fs.writeFileSync(p, t);
+        changed++;
+      }
+    }
+  };
+  walk(ROOT);
+  console.log(`restos del tema eliminados en ${changed} paginas.`);
 }
 
 /* Último paso: relativizar URLs internas absolutas (href, src, data-src,
@@ -413,5 +477,6 @@ updateMapa(projects);
 updateSitemap(projects);
 stampPartials(projects);
 applySocialLinks();
+stripThemeLeftovers();
 relativizeUrls();
 console.log('home, mapa, sitemap y enlaces sociales actualizados.');

@@ -1,3 +1,586 @@
+/* =====================================================================
+   Apolograma — reemplazo de TweenMax/TweenLite/TimelineLite (sin GSAP).
+   scripts.js del tema usa ~300 llamadas a la API de GSAP (to/set/fromTo/
+   killTweensOf, timelines con labels, ticker, scrollTo/scrollTop).
+   Este shim implementa ese subconjunto con requestAnimationFrame:
+   interpola opacity, transforms (x/y/%, scale, rotationX/Y), colores,
+   medidas CSS, scroll y propiedades directas, con onComplete/delay.
+   Los easings del tema (Power*, Sine, Linear) se exponen como objetos
+   con funciones propias para que las referencias no fallen.
+   ===================================================================== */
+(function (global) {
+  'use strict';
+  if (global.__apgTweenInstalled) return;
+  global.__apgTweenInstalled = true;
+
+  /* ---------------- easings ---------------- */
+  function easeLinear(t) { return t; }
+  function easeInCubic(t) { return t * t * t; }
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+  function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function powerPack() {
+    return {
+      ease: easeOutCubic, easeOut: easeOutCubic, easeIn: easeInCubic, easeInOut: easeInOutCubic,
+      easeNone: easeLinear
+    };
+  }
+  global.Power0 = powerPack();
+  global.Power1 = powerPack();
+  global.Power2 = powerPack();
+  global.Power3 = powerPack();
+  global.Power4 = powerPack();
+  global.Sine = powerPack();
+  global.Back = powerPack();
+  global.Linear = { ease: easeLinear, easeNone: easeLinear, easeOut: easeLinear, easeIn: easeLinear, easeInOut: easeLinear };
+
+  function resolveEase(e) {
+    if (e === easeLinear || e === global.Linear.easeNone) return easeLinear;
+    if (e === easeInCubic) return easeInCubic;
+    if (e === easeInOutCubic) return easeInOutCubic;
+    return easeOutCubic;
+  }
+
+  /* ---------------- estado ---------------- */
+  var activeTweens = [];
+  var timelines = [];
+  var tickListeners = [];
+  var rafId = null;
+  var apgElSeq = 0;
+
+  var TRANSFORM_PROPS = { x: 1, y: 1, z: 1, xPercent: 1, yPercent: 1, scale: 1, scaleX: 1, scaleY: 1, rotation: 1, rotationX: 1, rotationY: 1 };
+  var SKIP_PROPS = { ease: 1, delay: 1, duration: 1, onComplete: 1, onStart: 1, force3D: 1, paused: 1, repeat: 1, yoyo: 1, clearProps: 1, startAt: 1, overwrite: 1, immediateRender: 1 };
+  var DIRECT_END = { visibility: 1, display: 1, position: 1, overflow: 1 };
+  var DIRECT_START = { zIndex: 1, transformOrigin: 1, perspective: 1 };
+
+  function ensureLoop() {
+    if (!rafId) rafId = requestAnimationFrame(loop);
+  }
+
+  function loop(now) {
+    rafId = null;
+    var i, tl, tw;
+    for (i = 0; i < tickListeners.length; i++) {
+      try { tickListeners[i](now); } catch (e) { /* ticker del tema: nunca debe tumbar el loop */ }
+    }
+    for (i = timelines.length - 1; i >= 0; i--) {
+      tl = timelines[i];
+      if (tl._killed) { timelines.splice(i, 1); continue; }
+      tl._tick(now);
+      if (tl._done) timelines.splice(i, 1);
+    }
+    for (i = activeTweens.length - 1; i >= 0; i--) {
+      tw = activeTweens[i];
+      if (tw._killed) { activeTweens.splice(i, 1); continue; }
+      tw._render(now);
+      if (tw._done) activeTweens.splice(i, 1);
+    }
+    if (activeTweens.length || timelines.length || tickListeners.length) {
+      rafId = requestAnimationFrame(loop);
+    }
+  }
+
+  /* ---------------- targets ---------------- */
+  function resolveTargets(target) {
+    if (!target) return [];
+    if (typeof target === 'string') {
+      try { return Array.prototype.slice.call(document.querySelectorAll(target)); }
+      catch (e) { return []; }
+    }
+    if (target.nodeType === 1) return [target];
+    if (typeof target === 'object') {
+      if (target.jquery && typeof target.toArray === 'function') return target.toArray();
+      if (typeof target.length === 'number' && !('offset' in target)) {
+        return Array.prototype.slice.call(target);
+      }
+      return [target];
+    }
+    return [];
+  }
+
+  function isElement(t) { return !!(t && t.nodeType === 1); }
+
+  /* ---------------- transform state ---------------- */
+  function initialTransformState(el) {
+    var st = { x: 0, y: 0, z: 0, xPercent: 0, yPercent: 0, scale: 1, scaleX: 1, scaleY: 1, rotation: 0, rotationX: 0, rotationY: 0 };
+    try {
+      var cs = getComputedStyle(el);
+      var tr = cs.transform;
+      if (tr && tr !== 'none' && typeof DOMMatrixReadOnly !== 'undefined') {
+        var m = new DOMMatrixReadOnly(tr);
+        st.x = m.e || 0;
+        st.y = m.f || 0;
+        if (m.a) st.scaleX = m.a;
+        if (m.d) st.scaleY = m.d;
+        st.scale = st.scaleX;
+        if (m.b || m.a) {
+          var rot = Math.atan2(m.b, m.a) * 180 / Math.PI;
+          if (isFinite(rot)) st.rotation = rot;
+        }
+      }
+    } catch (e) { /* sin transform legible: estado neutro */ }
+    return st;
+  }
+
+  function getState(el) {
+    if (!el.__apgTs) el.__apgTs = initialTransformState(el);
+    return el.__apgTs;
+  }
+
+  function applyTransform(el) {
+    var st = getState(el);
+    var parts = [];
+    parts.push('translate3d(' + st.x + 'px,' + st.y + 'px,' + (st.z || 0) + 'px)');
+    if (st.xPercent || st.yPercent) {
+      parts.push('translate(' + (st.xPercent || 0) + '%,' + (st.yPercent || 0) + '%)');
+    }
+    if (st.rotationX) parts.push('rotateX(' + st.rotationX + 'deg)');
+    if (st.rotationY) parts.push('rotateY(' + st.rotationY + 'deg)');
+    if (st.rotation) parts.push('rotate(' + st.rotation + 'deg)');
+    var sx = (st.scaleX != null ? st.scaleX : 1);
+    var sy = (st.scaleY != null ? st.scaleY : sx);
+    if (sx !== 1 || sy !== 1) parts.push('scale(' + sx + ',' + sy + ')');
+    el.style.transform = parts.join(' ');
+  }
+
+  /* ---------------- colores ---------------- */
+  function parseColor(v) {
+    if (v == null) return [0, 0, 0, 1];
+    v = String(v).trim();
+    if (v.charAt(0) === '#') {
+      var hex = v.slice(1);
+      if (hex.length === 3) hex = hex.charAt(0) + hex.charAt(0) + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2);
+      if (hex.length >= 6) {
+        return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16), 1];
+      }
+      return [0, 0, 0, 1];
+    }
+    var m = v.match(/rgba?\(([^)]+)\)/);
+    if (m) {
+      var parts = m[1].split(',');
+      return [
+        parseFloat(parts[0]) || 0,
+        parseFloat(parts[1]) || 0,
+        parseFloat(parts[2]) || 0,
+        parts.length > 3 ? parseFloat(parts[3]) : 1
+      ];
+    }
+    return [0, 0, 0, 1];
+  }
+
+  /* ---------------- scroll ---------------- */
+  function isScrollbarInstance(t) {
+    return !!t && t !== global && !isElement(t) && typeof t === 'object' &&
+      t.offset && typeof t.scrollTo === 'function' && 'limit' in t;
+  }
+  function getScrollVal(t) {
+    if (t === global || t === document || t === document.documentElement || t === document.body) {
+      return global.pageYOffset || document.documentElement.scrollTop || 0;
+    }
+    if (isScrollbarInstance(t)) return t.offset.y || 0;
+    if (isElement(t)) return t.scrollTop || 0;
+    if (t && typeof t === 'object' && typeof t.scrollTop === 'number') return t.scrollTop;
+    return 0;
+  }
+  function setScrollVal(t, v) {
+    if (t === global || t === document || t === document.documentElement || t === document.body) {
+      global.scrollTo(0, v);
+      return;
+    }
+    if (isScrollbarInstance(t)) {
+      try { t.scrollTo(t.offset.x || 0, v); } catch (e) { t.scrollTop = v; }
+      return;
+    }
+    if (isElement(t)) { t.scrollTop = v; return; }
+    if (t && typeof t === 'object') {
+      try { t.scrollTop = v; } catch (e) { /* instancia sin setter */ }
+    }
+  }
+
+  /* ---------------- helpers de valor ---------------- */
+  function num(v, dflt) {
+    var n = parseFloat(v);
+    return isFinite(n) ? n : (dflt || 0);
+  }
+  function unitOf(v, dflt) {
+    if (typeof v === 'string') {
+      var m = v.match(/([a-z%]+)\s*$/i);
+      if (m) return m[1];
+    }
+    return dflt || 'px';
+  }
+  function transformKey(prop, endVal) {
+    if (typeof endVal === 'string' && /%$/.test(endVal.trim())) {
+      if (prop === 'x') return 'xPercent';
+      if (prop === 'y') return 'yPercent';
+    }
+    return prop;
+  }
+
+  /* ---------------- Tween ---------------- */
+  function Tween(targets, duration, vars, fromVars) {
+    this.targets = resolveTargets(targets);
+    this.duration = Math.max(0, (duration || 0) * 1000);
+    this.vars = vars || {};
+    this.fromVars = fromVars || null;
+    this.delay = (this.vars.delay || 0) * 1000;
+    this._offsetMs = 0;
+    this._startTime = null;
+    this._started = false;
+    this._done = false;
+    this._killed = false;
+    this._items = [];
+    this._paused = !!this.vars.paused;
+  }
+
+  Tween.prototype.play = function () {
+    this._paused = false;
+    if (activeTweens.indexOf(this) === -1) activeTweens.push(this);
+    ensureLoop();
+    return this;
+  };
+  Tween.prototype.pause = function () { this._paused = true; return this; };
+  Tween.prototype.kill = function () { this._killed = true; return this; };
+
+  Tween.prototype._applyInstantVars = function (iv, target) {
+    if (!iv || !isElement(target)) return;
+    var st = getState(target);
+    var touched = false;
+    for (var k in iv) {
+      if (SKIP_PROPS[k]) continue;
+      if (TRANSFORM_PROPS[k]) {
+        var key = transformKey(k, iv[k]);
+        var val = num(iv[k]);
+        if (key === 'scale') { st.scale = val; st.scaleX = val; st.scaleY = val; }
+        else st[key] = val;
+        touched = true;
+      } else if (k === 'opacity') {
+        target.style.opacity = num(iv[k]);
+      } else if (k === 'transformOrigin') {
+        target.style.transformOrigin = iv[k];
+      } else if (k === 'perspective') {
+        target.style.perspective = typeof iv[k] === 'number' ? iv[k] + 'px' : iv[k];
+      }
+    }
+    if (touched) applyTransform(target);
+  };
+
+  Tween.prototype._begin = function () {
+    var self = this;
+    var startOverride = this.vars.startAt || this.fromVars;
+
+    this.targets.forEach(function (target) {
+      if (startOverride) self._applyInstantVars(startOverride, target);
+      var isEl = isElement(target);
+      var st = isEl ? getState(target) : null;
+
+      // Propiedades directas al inicio (zIndex, origin, perspective).
+      if (isEl) {
+        for (var dk in self.vars) {
+          if (DIRECT_START[dk]) {
+            if (dk === 'zIndex') target.style.zIndex = self.vars[dk];
+            else if (dk === 'transformOrigin') target.style.transformOrigin = self.vars[dk];
+            else if (dk === 'perspective') target.style.perspective = typeof self.vars[dk] === 'number' ? self.vars[dk] + 'px' : self.vars[dk];
+          }
+        }
+      }
+
+      for (var prop in self.vars) {
+        if (SKIP_PROPS[prop] || DIRECT_START[prop]) continue;
+        var endVal = self.vars[prop];
+
+        if (prop === 'scrollTo' || prop === 'scrollTop') {
+          var dest = (endVal && typeof endVal === 'object') ? num(endVal.y) : num(endVal);
+          self._items.push({ target: target, kind: 'scroll', from: getScrollVal(target), to: dest });
+          continue;
+        }
+
+        if (TRANSFORM_PROPS[prop] && isEl) {
+          var tKey = transformKey(prop, endVal);
+          self._items.push({ target: target, kind: 'transform', key: tKey, prop: prop, from: num(st[tKey]), to: num(endVal) });
+          continue;
+        }
+
+        if (prop === 'opacity') {
+          var curOp = isEl ? num(getComputedStyle(target).opacity, 1) : num(target.opacity, 1);
+          self._items.push({ target: target, kind: isEl ? 'style' : 'plain', prop: prop, from: curOp, to: num(endVal), unit: '' });
+          continue;
+        }
+
+        if (prop === 'backgroundColor' || prop === 'color') {
+          if (isEl) {
+            var cs = getComputedStyle(target);
+            self._items.push({
+              target: target, kind: 'color', prop: prop,
+              from: parseColor(cs[prop]), to: parseColor(endVal)
+            });
+          }
+          continue;
+        }
+
+        if (DIRECT_END[prop]) {
+          self._items.push({ target: target, kind: 'directEnd', prop: prop, to: endVal });
+          continue;
+        }
+
+        if (isEl) {
+          var unit = unitOf(endVal, 'px');
+          var curCss = num(getComputedStyle(target)[prop]);
+          self._items.push({ target: target, kind: 'style', prop: prop, from: curCss, to: num(endVal), unit: unit });
+        } else if (target && typeof target === 'object') {
+          if (typeof endVal === 'number' || (typeof endVal === 'string' && /^[-0-9.]/.test(endVal))) {
+            self._items.push({ target: target, kind: 'plain', prop: prop, from: num(target[prop]), to: num(endVal), unit: unitOf(endVal, '') });
+          } else {
+            self._items.push({ target: target, kind: 'directEnd', prop: prop, to: endVal });
+          }
+        }
+      }
+    });
+
+    // Overwrite: quitar props solapadas de otros tweens sobre el mismo target.
+    activeTweens.forEach(function (other) {
+      if (other === self || other._killed || !other._started) return;
+      other._items = other._items.filter(function (it) {
+        var clash = self._items.some(function (mine) {
+          return mine.target === it.target &&
+            ((mine.kind === 'transform' && it.kind === 'transform' && mine.key === it.key) ||
+             (mine.kind === it.kind && mine.prop && mine.prop === it.prop));
+        });
+        return !clash;
+      });
+      if (!other._items.length) other._killed = true;
+    });
+
+    if (typeof this.vars.onStart === 'function') {
+      try { this.vars.onStart.call(this); } catch (e) { /* callback del tema */ }
+    }
+  };
+
+  Tween.prototype._apply = function (p, isFinal) {
+    var touched = {};
+    for (var i = 0; i < this._items.length; i++) {
+      var it = this._items[i];
+      var t = it.target;
+      switch (it.kind) {
+        case 'transform': {
+          var st = getState(t);
+          var v = it.from + (it.to - it.from) * p;
+          if (it.key === 'scale') { st.scale = v; st.scaleX = v; st.scaleY = v; }
+          else st[it.key] = v;
+          if (!t.__apgId) t.__apgId = ++apgElSeq;
+          touched[t.__apgId] = t;
+          break;
+        }
+        case 'style':
+          if (isElement(t)) t.style[it.prop] = (it.from + (it.to - it.from) * p) + (it.unit || '');
+          else t[it.prop] = it.from + (it.to - it.from) * p;
+          break;
+        case 'plain':
+          t[it.prop] = it.from + (it.to - it.from) * p;
+          break;
+        case 'color': {
+          var c = it.from.map(function (f, idx) { return f + (it.to[idx] - f) * p; });
+          t.style[it.prop] = 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + c[3] + ')';
+          break;
+        }
+        case 'scroll':
+          setScrollVal(t, it.from + (it.to - it.from) * p);
+          break;
+        case 'directEnd':
+          if (isFinal) {
+            if (isElement(t)) { try { t.style[it.prop] = it.to; } catch (e) { /* noop */ } }
+            else { try { t[it.prop] = it.to; } catch (e) { /* noop */ } }
+          }
+          break;
+      }
+    }
+    for (var id in touched) applyTransform(touched[id]);
+  };
+
+  Tween.prototype._render = function (now) {
+    if (this._paused || this._killed) return;
+    if (this._startTime === null) this._startTime = now + this.delay + (this._offsetMs || 0);
+    if (now < this._startTime) return;
+    if (!this._started) { this._started = true; this._begin(); }
+    var p = this.duration === 0 ? 1 : Math.min(1, (now - this._startTime) / this.duration);
+    var e = resolveEase(this.vars.ease)(p);
+    this._apply(e, p >= 1);
+    if (p >= 1) {
+      this._done = true;
+      if (typeof this.vars.onComplete === 'function' && !this._completeCalled) {
+        this._completeCalled = true;
+        try { this.vars.onComplete.call(this); } catch (err) { /* callback del tema */ }
+      }
+    }
+  };
+
+  /* ---------------- Timeline ---------------- */
+  function Timeline(vars) {
+    this.vars = vars || {};
+    this._tweens = [];
+    this._callbacks = [];
+    this.labels = {};
+    this._startedTl = false;
+    this._done = false;
+    this._killed = false;
+    this._base = null;
+    this._durationMs = 0;
+    timelines.push(this);
+    ensureLoop();
+  }
+
+  Timeline.prototype._endSec = function () {
+    var end = 0;
+    this._tweens.forEach(function (tw) {
+      var e = (tw._offsetMs || 0) / 1000 + tw.delay / 1000 + tw.duration / 1000;
+      if (e > end) end = e;
+    });
+    return end;
+  };
+
+  Timeline.prototype.add = function (child, position) {
+    var posSec;
+    if (typeof position === 'number') posSec = position;
+    else if (typeof position === 'string') posSec = (position in this.labels) ? this.labels[position] : 0;
+    else posSec = this._endSec();
+
+    if (typeof child === 'string') {
+      this.labels[child] = posSec;
+      return this;
+    }
+    if (typeof child === 'function') {
+      this._callbacks.push({ fn: child, atMs: posSec * 1000, fired: false });
+      return this;
+    }
+    if (child instanceof Tween) {
+      child._offsetMs = posSec * 1000;
+      this._tweens.push(child);
+      if (this._startedTl && this._base !== null) {
+        child._startTime = this._base + child._offsetMs + child.delay;
+        if (activeTweens.indexOf(child) === -1) activeTweens.push(child);
+        ensureLoop();
+      }
+      return this;
+    }
+    return this;
+  };
+
+  Timeline.prototype.to = function (target, duration, vars, position) {
+    return this.add(new Tween(target, duration, vars), position);
+  };
+  Timeline.prototype.set = function (target, vars, position) {
+    return this.add(new Tween(target, 0, vars), position);
+  };
+  Timeline.prototype.fromTo = function (target, duration, fromVars, toVars, position) {
+    return this.add(new Tween(target, duration, toVars, fromVars), position);
+  };
+  Timeline.prototype.play = function () { ensureLoop(); return this; };
+  Timeline.prototype.kill = function () {
+    this._killed = true;
+    this._tweens.forEach(function (tw) { tw._killed = true; });
+    return this;
+  };
+
+  Timeline.prototype._tick = function (now) {
+    if (this._killed || this._done) return;
+    if (!this._startedTl) {
+      this._startedTl = true;
+      this._base = now;
+      if (typeof this.vars.onStart === 'function') {
+        try { this.vars.onStart.call(this); } catch (e) { /* callback del tema */ }
+      }
+      var self = this;
+      this._durationMs = this._endSec() * 1000;
+      this._callbacks.forEach(function (cb) { cb.atMs = self._base + cb.atMs; });
+      this._tweens.forEach(function (tw) {
+        if (tw._killed) return;
+        tw._startTime = self._base + (tw._offsetMs || 0) + tw.delay;
+        if (activeTweens.indexOf(tw) === -1) activeTweens.push(tw);
+      });
+      ensureLoop();
+    }
+    for (var i = 0; i < this._callbacks.length; i++) {
+      var cb = this._callbacks[i];
+      if (!cb.fired && now >= cb.atMs) {
+        cb.fired = true;
+        try { cb.fn.call(this); } catch (e) { /* callback del tema */ }
+      }
+    }
+    var allDone = this._tweens.every(function (tw) { return tw._done || tw._killed; });
+    if (allDone && this._startedTl) {
+      // Dar un frame de margen por si hay tweens de duracion 0 recien agregados.
+      if (now >= this._base + this._durationMs) {
+        this._done = true;
+        if (typeof this.vars.onComplete === 'function') {
+          try { this.vars.onComplete.call(this); } catch (e) { /* callback del tema */ }
+        }
+      }
+    }
+  };
+
+  /* ---------------- API publica ---------------- */
+  function TweenMaxCtor(target, duration, vars) {
+    return new Tween(target, duration, vars);
+  }
+  TweenMaxCtor.to = function (target, duration, vars) {
+    var tw = new Tween(target, duration, vars);
+    tw.play();
+    return tw;
+  };
+  TweenMaxCtor.fromTo = function (target, duration, fromVars, toVars) {
+    var tw = new Tween(target, duration, toVars, fromVars);
+    tw.play();
+    return tw;
+  };
+  TweenMaxCtor.set = function (target, vars) {
+    var tw = new Tween(target, 0, vars);
+    tw._started = true;
+    tw._begin();
+    tw._apply(1, true);
+    tw._done = true;
+    return tw;
+  };
+  TweenMaxCtor.killTweensOf = function (target) {
+    var list = resolveTargets(target);
+    activeTweens.forEach(function (tw) {
+      if (tw.targets.some(function (t) { return list.indexOf(t) !== -1; })) tw._killed = true;
+    });
+    timelines.forEach(function (tl) {
+      tl._tweens.forEach(function (tw) {
+        if (tw.targets.some(function (t) { return list.indexOf(t) !== -1; })) tw._killed = true;
+      });
+    });
+  };
+  TweenMaxCtor.killAll = function () {
+    activeTweens.forEach(function (tw) { tw._killed = true; });
+  };
+
+  function TweenLiteCtor(target, duration, vars) {
+    return new Tween(target, duration, vars);
+  }
+  TweenLiteCtor.to = TweenMaxCtor.to;
+  TweenLiteCtor.fromTo = TweenMaxCtor.fromTo;
+  TweenLiteCtor.set = TweenMaxCtor.set;
+  TweenLiteCtor.killTweensOf = TweenMaxCtor.killTweensOf;
+  TweenLiteCtor.ticker = {
+    addEventListener: function (type, fn) {
+      if (type === 'tick' && typeof fn === 'function') {
+        tickListeners.push(fn);
+        ensureLoop();
+      }
+    },
+    removeEventListener: function (type, fn) {
+      var i = tickListeners.indexOf(fn);
+      if (i !== -1) tickListeners.splice(i, 1);
+    }
+  };
+
+  global.TweenMax = TweenMaxCtor;
+  global.TweenLite = TweenLiteCtor;
+  global.TimelineLite = Timeline;
+  global.TimelineMax = Timeline;
+  global.__apgTweenApi = { Tween: Tween, Timeline: Timeline };
+})(window);
+
 jQuery(function ($) {
 
 	$(document).ready(function() {
@@ -36,8 +619,25 @@ Function Page Load
 			$('.preloader-wrap').addClass('light-content');			
 		}
 		
-		$('body').removeClass('hidden');		
-		
+		$('body').removeClass('hidden');
+
+		// Apolograma (limpieza): sin preloader del tema ni waitForImages,
+		// revelar de inmediato. site.css fuerza la visibilidad final de
+		// #main / hero / showcase; aqui solo quedan el header y los videos.
+		if (!$.fn.waitForImages || !$('.preloader-wrap').length) {
+			$('body').addClass('header-visible').removeClass('hidden-ball');
+			$('#showcase-holder').removeClass('disabled');
+			if ($('#hero-bg-image').hasClass("light-content")) {
+				$('#hero-caption').addClass('light-content');
+				$('#header-container').addClass('light-content');
+			}
+			$('#hero-bg-wrapper').find('video').each(function() {
+				var v = $(this).get(0);
+				if (v && v.play) { var p = v.play(); if (p && p.catch) p.catch(function(){}); }
+			});
+			return;
+		}
+
 		var width = 100,
 			perfData = window.performance.timing, 
 			EstimatedTime = -(perfData.loadEventEnd - perfData.navigationStart),
@@ -565,6 +1165,9 @@ Function First Load
 			}
 		}
 		
+		// Apolograma (limpieza): ScrollMagic ya no se carga; hero parallax,
+		// has-animation/has-mask/has-parallax quedan a cargo de site.js/site.css.
+		if (window.ScrollMagic) {
 		var heroparallax = TweenMax.to('#hero-image-parallax', 1, {top:"20%", scale:1.2, ease:Linear.easeNone});
 		var captionParallax = TweenMax.to('.has-image #hero-caption', 0.5, {top:"25%", ease:Linear.easeNone});
 		var bottomParallax = TweenMax.to('.has-image .hero-bottom', 0.5, {opacity:"0", ease:Linear.easeNone});
@@ -746,6 +1349,8 @@ Function First Load
 		})
 		
 		
+		} // fin if (window.ScrollMagic) — Apolograma limpieza
+
 		// add a label element to CF7 input elements for the underline highlight effect
 		$( '.wpcf7-form-control-wrap' ).each( function() {
 			
@@ -1012,7 +1617,8 @@ Function QuickMenu
 		let spring = new Spring("#quick-projects li a", 6);
 
 		
-		FitQuickScreen();
+		// Apolograma limpieza: fitthumbs.js ya no se carga; sin esto el throw cortaba Showcase/FlexNav.
+		if (typeof FitQuickScreen === 'function') FitQuickScreen();
 		
 	}// End QuickMenu			
 	
@@ -1022,6 +1628,9 @@ Function Lazy Load
 ---------------------------------------------------*/
 
 	function LazyLoad() {	
+
+		// Apolograma limpieza: sin waitForImages (modo AJAX desactivado).
+		if (!$.fn.waitForImages) { $('body').removeClass('loading hidden scale-up scale-none'); return; }
 		
 		if ($("body").hasClass("smooth-scroll")) {
 			var elem = document.querySelector("#content-scroll");
@@ -1245,13 +1854,7 @@ Function Showcase
 							
 			var swiper = new Swiper(".swiper-container", swiperOptions);
 			
-			var indicator = new WheelIndicator({
-			  elem: document.querySelector('.swiper-container'),
-			  callback: function(e){
-				if(e.direction == 'up') swiper.slidePrev();
-				else swiper.slideNext();
-			  }
-			});
+			if (typeof WheelIndicator === 'function') { var indicator = new WheelIndicator({ elem: document.querySelector('.swiper-container'), callback: function(e){ if(e.direction == 'up') swiper.slidePrev(); else swiper.slideNext(); } }); } else { (function(){ var el = document.querySelector('.swiper-container'); if (!el) return; var lock = false; el.addEventListener('wheel', function(ev){ if (lock || Math.abs(ev.deltaY) < 4) return; lock = true; window.setTimeout(function(){ lock = false; }, 700); if (ev.deltaY < 0) swiper.slidePrev(); else swiper.slideNext(); }, { passive: true }); })(); } // Apolograma limpieza: wheel nativo sin wheel-indicator.js
 			
 			$("#showcase-slider .swiper-slide").find(".title").each(function(i) {				
 				$(this).wrap( "<div class='outer'><div class='inner'></div></div>" );
@@ -1396,13 +1999,7 @@ Function Showcase Carousel
 								
 				var swiper = new Swiper(".swiper-container", swiperOptions);
 				
-				var indicator = new WheelIndicator({
-				  elem: document.querySelector('.swiper-container'),
-				  callback: function(e){
-					if(e.direction == 'up') swiper.slidePrev();
-					else swiper.slideNext();
-				  }
-				});
+				if (typeof WheelIndicator === 'function') { var indicator = new WheelIndicator({ elem: document.querySelector('.swiper-container'), callback: function(e){ if(e.direction == 'up') swiper.slidePrev(); else swiper.slideNext(); } }); } else { (function(){ var el = document.querySelector('.swiper-container'); if (!el) return; var lock = false; el.addEventListener('wheel', function(ev){ if (lock || Math.abs(ev.deltaY) < 4) return; lock = true; window.setTimeout(function(){ lock = false; }, 700); if (ev.deltaY < 0) swiper.slidePrev(); else swiper.slideNext(); }, { passive: true }); })(); } // Apolograma limpieza: wheel nativo sin wheel-indicator.js
 			}
 			else {
 			   var swiperOptions = {
@@ -1583,7 +2180,7 @@ Function Portfolio
 			
 			var $container = $('#portfolio');
 		
-			$container.isotope({
+			if ($.fn.isotope) $container.isotope({
 				layoutMode: 'packery',
 			  itemSelector: '.item',
 			  gutter:0,
@@ -1595,7 +2192,7 @@ Function Portfolio
 				$(this).addClass('active');
 				$('.item').addClass('item-margins');
 				var selector = $(this).attr('data-filter');
-				$container.isotope({ filter: selector }, function( $changedItems, instance ) {
+				if ($.fn.isotope) $container.isotope({ filter: selector }, function( $changedItems, instance ) {
 				  instance.$allAtoms.filter('.isotope-hidden').removeClass('is-filtered');
 				  instance.$filteredAtoms.addClass('is-filtered');
 				});		
@@ -1738,7 +2335,7 @@ Function Portfolio
 				$('#ball i').remove();
 			});
 			
-			FitThumbScreen();
+			if (typeof FitThumbScreen === 'function') FitThumbScreen(); // Apolograma limpieza
 			
 		}	
 	
@@ -1940,7 +2537,10 @@ Function Sliders
 ---------------------------------------------------*/
 	
 	function Sliders() {
-		
+
+		// Apolograma limpieza: Owl Carousel ya no se carga (sin uso en el sitio).
+		if (!$.fn.owlCarousel) return;
+
 		$('.slider').owlCarousel({
 			loop:true,
 			margin:500,
@@ -2032,7 +2632,8 @@ Function Justified Grid
 ---------------------------------------------------*/	
 	
 	function JustifiedGrid() {
-		
+
+		if (!$.fn.justifiedGallery) return;
 		if( $('#justified-grid').length > 0 ){
 		
 			$('#justified-grid').justifiedGallery({
@@ -2051,8 +2652,10 @@ Function Lightbox
 ---------------------------------------------------*/
 	
 	function Lightbox() {
-		
-		$('.image-link').magnificPopup({
+
+		// Apolograma limpieza: Magnific Popup ya no se carga; los enlaces
+		// .image-link quedan como enlaces normales a la imagen.
+		if ($.fn.magnificPopup) $('.image-link').magnificPopup({
 		  	type: 'image',
 			mainClass: 'mfp-with-zoom',	
 			gallery: {

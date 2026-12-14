@@ -10,41 +10,81 @@
   --apolograma-error: #b42318;
 }
 
-/* Contact map (replaces the Google Maps / wp-map-block widget) */
-.apolograma-map {
-  position: relative;
+/* Eliminar cursor custom del tema (magic-cursor / #ball).
+   El JS del tema (scripts.js) usa jQuery/TweenMax sobre estos selectores:
+   si el elemento no está en el DOM, los selectores devuelven colección vacía
+   y las animaciones simplemente no se ejecutan (no hay errores). */
+#magic-cursor,
+#ball,
+#hold-event,
+#ball-loader,
+#clone-image,
+#rotate-device {
+  display: none !important;
+}
+
+/* Botón de correo en la página de contacto: el mailto vive solo ahí
+   (el menú "Contacto" navega a la página). Hereda el color del bloque
+   (el tema pone a{color:#fff} sobre fondo claro) y se subraya al pasar. */
+.apg-mail-link {
+  color: inherit;
+  text-decoration: none;
   display: block;
-  line-height: 0;
+}
+.apg-mail-link:hover,
+.apg-mail-link:focus-visible {
+  color: inherit;
+}
+.apg-mail-link h6 {
+  transition: opacity 0.2s ease;
+}
+.apg-mail-link:hover h6,
+.apg-mail-link:focus-visible h6 {
+  opacity: 0.65;
+  text-decoration: underline;
+}
+
+/* Clientes (about): logos de proyecto a sangre en celdas 4:3. Los logos
+   viven centrados en sus presentaciones, así que el recorte cover conserva
+   la marca. Descanso al 55% de opacidad, 100% al pasar el cursor. */
+.clients-table li {
+  aspect-ratio: 4 / 3;
   overflow: hidden;
 }
-.apolograma-map img {
+.clients-table li img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+}
+.clients-table li:hover img {
+  opacity: 1;
+}
+
+/* Página de contacto: el subtítulo del hero (400px) se desborda sobre el
+   <h1> de "Contacto". Se empuja el contenido lo justo para separarlos. */
+body.page-id-116 #hero {
+  margin-bottom: 96px;
+}
+
+/* Mapa real de Google (embed sin API key) en la página de contacto.
+   Mientras carga, un skeleton (.apg-skeleton) ocupa su lugar; el iframe
+   entra con fade cuando termina de cargar (clase .apg-loaded). */
+.apg-gmap-wrap {
+  position: relative;
+}
+.apolograma-gmap {
   display: block;
   width: 100%;
-  height: auto;
-  transition: transform 0.6s ease;
+  height: clamp(280px, 34vw, 420px);
+  border: 0;
+  opacity: 0;
+  transition: opacity 0.6s ease;
 }
-.apolograma-map:hover img,
-.apolograma-map:focus-visible img {
-  transform: scale(1.02);
+.apolograma-gmap.apg-loaded {
+  opacity: 1;
 }
-.apolograma-map__hint {
-  position: absolute;
-  left: 16px;
-  bottom: 16px;
-  display: inline-block;
-  padding: 9px 16px;
-  font-family: 'Poppins', sans-serif;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #111;
-  background: #fff;
-  border-radius: 999px;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
-}
-.apolograma-map:focus-visible {
+.apolograma-gmap:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 4px;
 }
@@ -160,8 +200,65 @@ body.page-id-108 #main-page-content > .wp-block-hervin-gutenberg-container.row_p
 html[data-apg-variant='octo'] #hero-bg-image,
 html[data-apg-variant='octo'] .hero-title,
 html[data-apg-variant='octo'] .hero-subtitle,
-html[data-apg-variant='octo'] #hero-caption {
+html[data-apg-variant='octo'] #hero-caption,
+html[data-apg-variant='octo'] #showcase-holder {
   opacity: 1 !important;
+}
+/* Sin preloader del tema: el tema revelaba estos contenedores tras cargar
+   todas las imágenes (opacity 0 + translateY en CSS). Ahora visibles
+   desde el primer frame, bajo el overlay octogonal. */
+html[data-apg-variant='octo'] #main-page-content,
+html[data-apg-variant='octo'] #footer-container,
+html[data-apg-variant='octo'] #header-container,
+html[data-apg-variant='octo'] .header-middle {
+  opacity: 1 !important;
+  transform: none !important;
+}
+/* Footer de la landing: oculto durante la secuencia del túnel; aparece con
+   fade al terminar (apg-tunnel3d.js pone .apg-tunnel-done en <html> al
+   llegar a seqEnd; con R se quita solo). Solo aplica a la landing. */
+body.page-id-108 #footer-container {
+  transition: opacity 0.9s ease 0.15s;
+}
+html:not(.apg-tunnel-done) body.page-id-108 #footer-container {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+/* Los hijos del footer reactivan pointer-events en el tema (copyright,
+   redes): sin esto serian clicables aunque invisibles durante la intro. */
+html:not(.apg-tunnel-done) body.page-id-108 #footer-container * {
+  pointer-events: none !important;
+}
+/* En la landing el <footer> vive fuera de <main> (hijo directo de body,
+   tras el </main>): barra fija anclada al borde inferior del viewport.
+   pointer-events:none en la barra; los hijos interactivos del tema
+   (copyright, redes, backtotop) reactivan los suyos cuando es visible. */
+body.page-id-108 > footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 120px;
+  z-index: 6;
+  pointer-events: none;
+}
+/* Al salir de #page-content.light-content, el footer pierde los colores
+   claros del tema (acotados a .light-content): se replican solo aqui. */
+body.page-id-108 > footer .copyright,
+body.page-id-108 > footer .copyright p,
+body.page-id-108 > footer .copyright p a,
+body.page-id-108 > footer .socials-wrap,
+body.page-id-108 > footer .socials li a,
+body.page-id-108 > footer .button-icon,
+body.page-id-108 > footer .button-text {
+  color: #fff;
+}
+body.page-id-108 > footer .socials:hover li a {
+  opacity: 0.3;
+}
+body.page-id-108 > footer .socials li a:hover {
+  color: #fff;
+  opacity: 1;
 }
 .apg-panel {
   flex: 1;
@@ -329,31 +426,63 @@ html[data-apg-variant='octo'] body.apg-exit .apg-transition {
   transform: scale(1.06);
   transition: clip-path 0.8s cubic-bezier(0.76, 0, 0.24, 1), transform 0.8s cubic-bezier(0.76, 0, 0.24, 1);
 }
-/* Anillos octagonales anidados (como los del hero): emergen del centro
-   escalonados al salir (delay por anillo) y se alejan escalonados al
-   entrar; cada anillo acaba a su escala --rs dentro del clip-path. */
+/* Anillos octagonales anidados (como los del hero). Paneles, placas, barras,
+   pared y luces viajan JUNTOS como un solo túnel rígido: una única escala
+   0.55↔1 con el mismo easing/delay en todas las capas (el clip-path
+   octogonal aporta la emergencia desde el centro). Sin delays por anillo:
+   nada se cruza con los paneles al viajar. */
 .apg-octo-ring {
   position: absolute;
   left: 50%;
   top: 50%;
   width: 170vmin;
   height: 170vmin;
-  transform: translate(-50%, -50%) scale(calc(var(--rs, 1) * 0.12));
+  transform: translate(-50%, -50%) scale(calc(var(--rs, 1) * 0.55));
   pointer-events: none;
 }
 html[data-apg-variant='octo'].apg-init .apg-octo-ring {
   transform: translate(-50%, -50%) scale(var(--rs, 1));
 }
 html[data-apg-variant='octo'] body.apg-enter .apg-octo-ring {
-  transform: translate(-50%, -50%) scale(calc(var(--rs, 1) * 0.12));
+  transform: translate(-50%, -50%) scale(calc(var(--rs, 1) * 0.55));
 }
 html[data-apg-variant='octo'] body.apg-enter.apg-covered .apg-octo-ring {
   transform: translate(-50%, -50%) scale(var(--rs, 1));
-  transition: transform 0.8s cubic-bezier(0.76, 0, 0.24, 1) calc(var(--i, 0) * 70ms);
+  transition: transform 1.05s cubic-bezier(0.22, 0.61, 0.36, 1) 0.12s;
 }
 html[data-apg-variant='octo'] body.apg-exit .apg-octo-ring {
-  transform: translate(-50%, -50%) scale(calc(var(--rs, 1) * 0.12));
-  transition: transform 0.8s cubic-bezier(0.76, 0, 0.24, 1) calc((4 - var(--i, 0)) * 60ms);
+  transform: translate(-50%, -50%) scale(calc(var(--rs, 1) * 0.55));
+  transition: transform 0.9s cubic-bezier(0.55, 0, 0.24, 1);
+}
+/* Placas segmentadas por cara/tramo (los cuadritos de los paneles): caja
+   408vmin con viewBox extendido -70..170 para que las placas cercanas a la
+   cámara también se dibujen y se corten en el borde del encuadre (near
+   plane), a la misma escala en pantalla (1u = 1.7vmin). Escala 0.55↔1
+   como la pared: nacen en su borde y crecen hacia los bordes. */
+.apg-octo-plates {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 408vmin;
+  height: 408vmin;
+  transform: translate(-50%, -50%) scale(0.55);
+  pointer-events: none;
+  /* Sin máscara: las placas que no caben completas en el encuadre no se
+     generan (ver site.js), así nunca se ve una cortada por el borde. */
+}
+html[data-apg-variant='octo'].apg-init .apg-octo-plates {
+  transform: translate(-50%, -50%) scale(1);
+}
+html[data-apg-variant='octo'] body.apg-enter .apg-octo-plates {
+  transform: translate(-50%, -50%) scale(0.55);
+}
+html[data-apg-variant='octo'] body.apg-enter.apg-covered .apg-octo-plates {
+  transform: translate(-50%, -50%) scale(1);
+  transition: transform 1.05s cubic-bezier(0.22, 0.61, 0.36, 1) 0.12s;
+}
+html[data-apg-variant='octo'] body.apg-exit .apg-octo-plates {
+  transform: translate(-50%, -50%) scale(0.55);
+  transition: transform 0.9s cubic-bezier(0.55, 0, 0.24, 1);
 }
 /* Barras longitudinales de las aristas: cuñas radiales oscuras sobre los
    anillos, en los 8 vértices (22.5° + k·45°), como las aristas del túnel. */
@@ -367,12 +496,29 @@ html[data-apg-variant='octo'] body.apg-exit .apg-octo-ring {
   width: 5vmin;
   height: 140vmin;
   background: #040202;
-  /* La barra arranca justo fuera del vértice del muro (22% ≈ 30.8vmin):
-     no se empalma sobre la cara de la pared ni sobre las diagonales. */
-  clip-path: polygon(42% 22%, 58% 22%, 100% 100%, 0 100%);
+  /* El extremo interior (clip 21.2% ≈ 29.7vmin a escala 1) queda AL RAS
+     del vértice del muro (29.8vmin): la barra muere exactamente en la
+     esquina, sin hueco ni empalme sobre la cara. Las barras escalan con
+     la pared (0.55↔1, mismos timings) para que el contacto se mantenga
+     durante toda la entrada/salida. */
+  clip-path: polygon(42% 21.2%, 58% 21.2%, 100% 100%, 0 100%);
   transform-origin: 50% 0;
-  transform: rotate(var(--ba, 0deg));
+  transform: rotate(var(--ba, 0deg)) scale(0.55);
   pointer-events: none;
+}
+html[data-apg-variant='octo'].apg-init .apg-octo-bar {
+  transform: rotate(var(--ba, 0deg)) scale(1);
+}
+html[data-apg-variant='octo'] body.apg-enter .apg-octo-bar {
+  transform: rotate(var(--ba, 0deg)) scale(0.55);
+}
+html[data-apg-variant='octo'] body.apg-enter.apg-covered .apg-octo-bar {
+  transform: rotate(var(--ba, 0deg)) scale(1);
+  transition: transform 1.05s cubic-bezier(0.22, 0.61, 0.36, 1) 0.12s;
+}
+html[data-apg-variant='octo'] body.apg-exit .apg-octo-bar {
+  transform: rotate(var(--ba, 0deg)) scale(0.55);
+  transition: transform 0.9s cubic-bezier(0.55, 0, 0.24, 1);
 }
 /* Pared del fondo emulada en el centro (detrás de anillos y barras):
    escala y fundido sincronizados con ellos en salida y entrada. */
@@ -438,6 +584,39 @@ html[data-apg-variant='iris'] body.apg-exit .apg-transition {
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* Revelado escalonado de la galeria de proyecto. Sustituye al
+   .has-animation generico del tema (que revela cada figura por separado)
+   por una cascada: las figuras que entran juntas se encadenan con un
+   retraso creciente (--apg-d) y la cola nunca solapa dos animaciones. */
+.apg-reveal {
+  opacity: 0.01;
+  transform: translateY(80px);
+  will-change: transform, opacity;
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--apg-d, 0ms),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--apg-d, 0ms);
+}
+
+.apg-reveal.apg-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Mismo revelado para los .has-animation que quedan en el sitio (bloque
+   "siguiente proyecto" de las paginas generadas y secciones de paginas
+   estaticas/custom): ScrollMagic ya no se carga; site.js les pone
+   .apg-in en cascada. El estado inicial oculto viene del CSS del tema. */
+.has-animation {
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--apg-d, 0ms),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--apg-d, 0ms);
+}
+
+.has-animation.apg-in {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
 }
 
 /* Header adaptativo: menu/logo negros cuando el fondo detras es claro
@@ -639,4 +818,132 @@ body.page-id-108 .hero-subtitle {
     background: #fff !important;
     color: #000 !important;
   }
+}
+
+/* Skeleton loaders for images.
+   El esqueleto va absoluto DETRAS de la imagen: la imagen (con width/height
+   reales) reserva la caja, asi que no hay doble altura ni salto de layout.
+   El tema pinta el <figcaption> despues, por eso lo elevamos. */
+.wp-block-image.apg-fit {
+  position: relative;
+}
+
+.apg-skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    #171717 25%,
+    #242424 50%,
+    #171717 75%
+  );
+  background-size: 200% 100%;
+  opacity: 1;
+  transition: opacity 0.45s ease-out;
+}
+
+.apg-skeleton__shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.07) 50%,
+    transparent 100%
+  );
+  animation: apg-skeleton-shimmer 1.5s ease-in-out infinite;
+  transform: translateX(-100%);
+}
+
+@keyframes apg-skeleton-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.apg-fit .apg-img {
+  position: relative;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.45s ease-out;
+}
+
+.apg-fit .apg-img.apg-loaded {
+  opacity: 1;
+}
+
+/* El JS marca el esqueleto como cargado; tambien cubrimos el caso sin JS. */
+.apg-skeleton.apg-loaded {
+  opacity: 0;
+}
+
+.apg-fit figcaption {
+  position: relative;
+  z-index: 2;
+}
+
+/* Estado de carga de medios con background-image (showcase y miniaturas
+   del portafolio, que el tema inyecta por JS desde data-src). */
+.apg-media-bg {
+  position: relative;
+}
+
+.apg-bg-skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    #171717 25%,
+    #242424 50%,
+    #171717 75%
+  );
+  background-size: 200% 100%;
+  opacity: 1;
+  transition: opacity 0.5s ease-out;
+}
+
+.apg-bg-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.09) 50%,
+    transparent 100%
+  );
+  animation: apg-skeleton-shimmer 1.5s ease-in-out infinite;
+  transform: translateX(-100%);
+}
+
+.apg-bg-skeleton.apg-done {
+  opacity: 0;
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  .apg-skeleton__shimmer,
+  .apg-bg-skeleton::after {
+    animation: none;
+    opacity: 0.45;
+  }
+  .apg-fit .apg-img,
+  .apolograma-gmap {
+    transition: none;
+  }
+  .apg-reveal,
+  .has-animation {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none;
+  }
+}
+
 }

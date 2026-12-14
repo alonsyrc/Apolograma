@@ -14,6 +14,21 @@
   var apgCoarsePointer = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   if (apgCoarsePointer) document.body.classList.remove('smooth-scroll');
 
+  /* Portafolio táctil: Safari toma el swipe hacia abajo como
+     pull-to-refresh y recarga (overscroll-behavior no siempre lo bloquea
+     en iOS). Se cancela el gesto nativo dentro del showcase SIN detener
+     la propagación: Swiper sigue recibiendo cada touchmove y cambia de
+     slide igual; solo se impide el rebote/recarga del navegador. */
+  if (apgCoarsePointer && document.body.classList.contains('page-id-167')) {
+    window.addEventListener('touchmove', function (e) {
+      // Salvo en el header (menú): en el resto de la página no hay nada
+      // que scrollear nativamente, el gesto es solo de Swiper.
+      if (e.target && e.target.closest && !e.target.closest('header')) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+  }
+
   /* Año de copyright dinámico (con reserva estática del año en curso). */
   var apgYear = String(new Date().getFullYear());
   document.querySelectorAll('.apg-year').forEach(function (el) {
@@ -24,7 +39,7 @@
      (apg-tunnel3d.js pone .apg-tunnel-done). Red de seguridad: si el módulo
      3D no cargó o se quedó detenido, mostrarlo igualmente a los 12 s
      (la secuencia normal termina a los ~9.5 s). */
-  if (document.body.classList.contains('page-id-108')) {
+  if (document.querySelector('.apg-tunnel')) {
     window.setTimeout(function () {
       document.documentElement.classList.add('apg-tunnel-done');
     }, 12000);

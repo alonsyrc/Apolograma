@@ -30,11 +30,6 @@
         e.preventDefault();
       }
     }, { passive: false, capture: true });
-    window.addEventListener('touchmove', function (e) {
-      if (e.target && e.target.closest && !e.target.closest('header')) {
-        e.preventDefault();
-      }
-    }, { passive: false });
     // Pinch/gesto de Safari: tampoco debe tomar la página.
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 
@@ -72,6 +67,8 @@
        anterior. Se resincronizan igual que en su init: active ±1 (y ±2 en
        stroked) visibles en su slot, el resto con opacidad 0. */
     function pnavResetCaptions() {
+      var firstWrap = document.querySelector('.showcase-captions-wrap');
+      if (!firstWrap || window.getComputedStyle(firstWrap).display === 'none') return;
       var stepH = 80;
       var firstTitle = document.querySelector('.showcase-captions-wrap .title');
       if (firstTitle && firstTitle.offsetHeight) stepH = firstTitle.offsetHeight;
@@ -127,18 +124,20 @@
         }
       }
     }
+    var pnavCapTimer = null, pnavSyncTimer = null;
     function pnavGo(dir) {
       var c = document.querySelector('.swiper-container');
       var sw = c && c.swiper;
+      window.clearTimeout(pnavCapTimer);
+      window.clearTimeout(pnavSyncTimer);
       if (sw) {
         if (dir > 0) {
-          if (sw.isEnd) sw.slideTo(0, 600); else sw.slideNext(600);
+          if (sw.isEnd) sw.slideTo(0, 0); else sw.slideNext(500);
         } else {
-          if (sw.isBeginning) sw.slideTo(sw.slides.length - 1, 600); else sw.slidePrev(600);
+          if (sw.isBeginning) sw.slideTo(sw.slides.length - 1, 0); else sw.slidePrev(500);
         }
-        // Tras cada navegación con botones (el tema acumula títulos
-        // fantasma al avanzar, y el wrap los multiplica).
-        window.setTimeout(pnavResetCaptions, 700);
+        pnavSyncName();
+        pnavCapTimer = window.setTimeout(pnavResetCaptions, 550);
       } else {
         // Respaldo sin instancia: clic en la paginación por índice activo.
         var slides = document.querySelectorAll('#showcase-slider .swiper-slide');
@@ -147,9 +146,9 @@
         var target = (idx + dir + slides.length) % slides.length;
         var bullet = document.querySelectorAll('.showcase-captions .tab__link')[target];
         if (bullet) bullet.click();
-        window.setTimeout(pnavResetCaptions, 700);
+        pnavCapTimer = window.setTimeout(pnavResetCaptions, 550);
       }
-      window.setTimeout(pnavSyncName, 650);
+      pnavSyncTimer = window.setTimeout(pnavSyncName, 560);
     }
     pnav.querySelector('.apg-pnav-up').addEventListener('click', function () { pnavGo(-1); });
     pnav.querySelector('.apg-pnav-down').addEventListener('click', function () { pnavGo(1); });
@@ -201,9 +200,10 @@
      miniaturas): el tema inyecta el fondo desde data-src; sondeamos la
      misma URL para apagar el shimmer en cuanto la imagen esta lista. */
   (function apgMediaBgSkeleton() {
-    var nodes = document.querySelectorAll('.section-image, .thumb-page, .item-image, .video-cover');
+    var nodes = document.querySelectorAll('.section-image, .item-image, .video-cover');
     if (!nodes.length) return;
     nodes.forEach(function (el) {
+      if (el.closest && el.closest('#showcase-slider')) return;
       var url = el.getAttribute('data-src');
       if (!url) return;
       el.classList.add('apg-media-bg');

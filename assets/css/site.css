@@ -673,6 +673,25 @@ html[data-apg-variant='iris'] body.apg-exit .apg-transition {
   body.page-id-167 .swiper-slide {
     touch-action: none;
   }
+  /* Sin preserve-3d/scale fijo en móvil: evita decenas de superficies GPU
+     3D simultáneas en Safari iOS (causaban recarga de pestaña al 2º gesto). */
+  body.page-id-167 #showcase-holder,
+  body.page-id-167 #showcase-tilt-wrap {
+    height: 100vh;
+    height: 100svh;
+  }
+  body.page-id-167 #showcase-tilt {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    transform: none !important;
+    -webkit-transform: none !important;
+    transform-style: flat !important;
+    -webkit-transform-style: flat !important;
+  }
+  body.page-id-167 .thumb-container {
+    display: none !important;
+  }
   /* Portafolio móvil: botones propios ↑/nombre/↓ (site.js) en lugar de
      las flechitas del tema de la esquina, que quedan ocultas. */
   body.page-id-167 .swiper-button-prev,
@@ -720,10 +739,8 @@ html[data-apg-variant='iris'] body.apg-exit .apg-transition {
     justify-content: center;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.45);
-    background: rgba(10, 10, 10, 0.38);
+    background: rgba(10, 10, 10, 0.58);
     color: #fff;
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
   }
   .apg-pnav-btn:active {
     background: rgba(255, 255, 255, 0.28);

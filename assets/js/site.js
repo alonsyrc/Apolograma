@@ -47,13 +47,7 @@
     function pnavSyncName() {
       var active = document.querySelector('#showcase-slider .swiper-slide-active');
       var t = active && active.getAttribute('data-title');
-      if (t && pnavName.textContent !== t) {
-        pnavName.textContent = t;
-        // Pop de escala: señal de que el nombre es el enlace al proyecto.
-        pnavName.classList.remove('apg-pnav-pop');
-        void pnavName.offsetWidth;
-        pnavName.classList.add('apg-pnav-pop');
-      }
+      if (t && pnavName.textContent !== t) pnavName.textContent = t;
       // El nombre es el enlace al proyecto activo (las captions, que antes
       // hacían de título/enlace, van ocultas en móvil).
       var link = active && active.querySelector('a.title');

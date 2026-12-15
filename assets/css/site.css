@@ -723,23 +723,20 @@ html[data-apg-variant='iris'] body.apg-exit .apg-transition {
     max-width: 84vw;
     padding: 14px 18px;
     text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75), 0 0 3px rgba(0, 0, 0, 0.7);
-    /* Señal de clicable: en reposo va ampliado (1.06); al cambiar de
-       proyecto encoge y se dispara con overshoot hasta ese reposo (pop
-       re-disparado por site.js), y al tocarlo se presiona a 0.98. Con la
-       propiedad `scale` para no interferir con otros transform. */
-    scale: 1.06;
+    /* Señal de clicable: late en loop (1.0 → 1.25 → 1.0) mientras es el
+       proyecto activo, independiente de cualquier hover. Con reduced
+       motion la animación se apaga y queda la presión :active (0.92).
+       Con la propiedad `scale` para no interferir con otros transform. */
     transition: scale 0.18s ease;
+    animation: apgPnavPop 1.6s ease-in-out infinite;
   }
   .apg-pnav-name:active {
-    scale: 0.98;
-  }
-  .apg-pnav-name.apg-pnav-pop {
-    animation: apgPnavPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    scale: 0.92;
   }
   @keyframes apgPnavPop {
-    0% { scale: 0.92; }
-    55% { scale: 1.14; }
-    100% { scale: 1.06; }
+    0% { scale: 1; }
+    45% { scale: 1.25; }
+    100% { scale: 1; }
   }
   @media (prefers-reduced-motion: reduce) {
     .apg-pnav-name {
@@ -749,29 +746,26 @@ html[data-apg-variant='iris'] body.apg-exit .apg-transition {
   }
 }
 
-/* Portafolio escritorio: el caption activo escala al hacerse activo y
-   desescala al dejar de serlo (transición sobre la propiedad `scale` al
-   cambiar la clase de la paginación), no solo al pasar el ratón — que
-   suma un plus. El objetivo real del click es el enlace del slide
-   (opacity 0, misma zona; las captions tienen pointer-events:none), por
-   eso el hover se detecta ahí con :has(). `scale` no pisa los translate
-   que el tema anima por GSAP. */
+/* Portafolio escritorio: el caption activo late en loop (1.0 → 1.25 →
+   1.0) mientras es el activo, independientemente del hover; al dejar de
+   serlo la animación se retira y vuelve a 1. `scale` no pisa los
+   translate que el tema anima por GSAP. */
 body.page-id-167 .showcase-captions-wrap .title {
-  transition: scale 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: scale 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   transform-origin: left center;
 }
 body.page-id-167 .showcase-captions-wrap .swiper-pagination-bullet-active .title {
-  scale: 1.08;
+  animation: apgActiveTitlePop 1.6s ease-in-out infinite;
 }
-@media (hover: hover) and (pointer: fine) {
-  body.page-id-167 #showcase-holder:has(.swiper-slide-active a.title:hover)
-    .showcase-captions-wrap .swiper-pagination-bullet-active .title {
-    scale: 1.13;
-  }
+@keyframes apgActiveTitlePop {
+  0% { scale: 1; }
+  45% { scale: 1.25; }
+  100% { scale: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   body.page-id-167 .showcase-captions-wrap .title {
     transition: none;
+    animation: none !important;
   }
 }
 

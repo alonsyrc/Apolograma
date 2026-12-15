@@ -20,13 +20,23 @@
      la propagación: Swiper sigue recibiendo cada touchmove y cambia de
      slide igual; solo se impide el rebote/recarga del navegador. */
   if (apgCoarsePointer && document.body.classList.contains('page-id-167')) {
+    // En captura además de burbuja: el gesto nativo se cancela antes de
+    // que Safari pueda tomarlo como rebote/pull-to-refresh, sin detener
+    // la propagación (Swiper recibe cada touchmove igual).
     window.addEventListener('touchmove', function (e) {
       // Salvo en el header (menú): en el resto de la página no hay nada
       // que scrollear nativamente, el gesto es solo de Swiper.
       if (e.target && e.target.closest && !e.target.closest('header')) {
         e.preventDefault();
       }
+    }, { passive: false, capture: true });
+    window.addEventListener('touchmove', function (e) {
+      if (e.target && e.target.closest && !e.target.closest('header')) {
+        e.preventDefault();
+      }
     }, { passive: false });
+    // Pinch/gesto de Safari: tampoco debe tomar la página.
+    document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 
     /* Botones táctiles anterior/siguiente (el swipe no siempre responde
        en móvil). Pila vertical: ↑ / nombre del proyecto / ↓, con wrap:
@@ -729,6 +739,19 @@
     window.addEventListener('pageshow', function (e) {
       if (!e.persisted) return;
       window.clearTimeout(ptNavTimer);
+      // En el portafolio NO se recarga: el reload forzado se sentía como
+      // "la página se refresca sola" al volver de un proyecto. Ahí basta
+      // el reset manual de abajo (Swiper se reanuda tal cual quedó).
+      if (document.body.classList.contains('page-id-167')) {
+        document.body.classList.remove('apg-enter', 'apg-covered', 'apg-exit');
+        document.documentElement.classList.add('apg-init');
+        overlay.style.display = 'flex';
+        ptBusy = false;
+        entryDone = false;
+        entering = false;
+        enterReveal();
+        return;
+      }
       try {
         var lastReload = +sessionStorage.getItem('__apgBfcReload') || 0;
         if (Date.now() - lastReload > 8000) {

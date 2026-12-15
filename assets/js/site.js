@@ -33,40 +33,11 @@
     // Pinch/gesto de Safari: tampoco debe tomar la página.
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 
-    /* Botones táctiles anterior/siguiente (el swipe no siempre responde
-       en móvil). Pila vertical: ↑ / nombre del proyecto / ↓, con wrap:
-       en el último, ↓ vuelve al primero; en el primero, ↑ va al último.
-       La instancia de Swiper vive en el contenedor (.swiper). */
-    var pnav = document.createElement('div');
-    pnav.className = 'apg-portfolio-nav';
-    pnav.setAttribute('aria-label', 'Navegación de proyectos');
-    pnav.innerHTML =
-      '<button type="button" class="apg-pnav-btn apg-pnav-up" aria-label="Proyecto anterior">' +
-      '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
-      '<a class="apg-pnav-name" href="#" aria-live="polite" aria-label="Abrir proyecto"></a>' +
-      '<button type="button" class="apg-pnav-btn apg-pnav-down" aria-label="Proyecto siguiente">' +
-      '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
-    document.body.appendChild(pnav);
-    var pnavName = pnav.querySelector('.apg-pnav-name');
-
-    function pnavSyncName() {
-      var active = document.querySelector('#showcase-slider .swiper-slide-active');
-      var t = active && active.getAttribute('data-title');
-      if (t && pnavName.textContent !== t) pnavName.textContent = t;
-      // El nombre es el enlace al proyecto activo (las captions, que antes
-      // hacían de título/enlace, van ocultas en móvil).
-      var link = active && active.querySelector('a.title');
-      var href = link && link.getAttribute('href');
-      if (href && pnavName.getAttribute('href') !== href) {
-        pnavName.setAttribute('href', href);
-      }
-      return !!t;
-    }
-    /* El tema solo recoloca los títulos vecinos en cada cambio; tras un
-       salto largo (wrap) quedan títulos/subtítulos fantasma de la posición
-       anterior. Se resincronizan igual que en su init: active ±1 (y ±2 en
-       stroked) visibles en su slot, el resto con opacidad 0. */
-    function pnavResetCaptions() {
+    /* Sin navegador móvil: las captions se muestran como en escritorio
+       (el scroll ya funciona). Solo se conserva la resincronización de
+       títulos/subtítulos al cambiar de slide: el tema solo recoloca los
+       vecinos y acumula textos fantasma en los slots. */
+    function apgResetCaptions() {
       var firstWrap = document.querySelector('.showcase-captions-wrap');
       if (!firstWrap || window.getComputedStyle(firstWrap).display === 'none') return;
       var stepH = 80;
@@ -124,46 +95,15 @@
         }
       }
     }
-    var pnavCapTimer = null, pnavSyncTimer = null;
-    function pnavGo(dir) {
-      var c = document.querySelector('.swiper-container');
-      var sw = c && c.swiper;
-      window.clearTimeout(pnavCapTimer);
-      window.clearTimeout(pnavSyncTimer);
-      if (sw) {
-        if (dir > 0) {
-          if (sw.isEnd) sw.slideTo(0, 0); else sw.slideNext(500);
-        } else {
-          if (sw.isBeginning) sw.slideTo(sw.slides.length - 1, 0); else sw.slidePrev(500);
-        }
-        pnavSyncName();
-        pnavCapTimer = window.setTimeout(pnavResetCaptions, 550);
-      } else {
-        // Respaldo sin instancia: clic en la paginación por índice activo.
-        var slides = document.querySelectorAll('#showcase-slider .swiper-slide');
-        var idx = 0;
-        slides.forEach(function (s, i) { if (s.classList.contains('swiper-slide-active')) idx = i; });
-        var target = (idx + dir + slides.length) % slides.length;
-        var bullet = document.querySelectorAll('.showcase-captions .tab__link')[target];
-        if (bullet) bullet.click();
-        pnavCapTimer = window.setTimeout(pnavResetCaptions, 550);
-      }
-      pnavSyncTimer = window.setTimeout(pnavSyncName, 560);
+    var apgCapTimer = null;
+    var apgHolder = document.getElementById('showcase-holder');
+    if (apgHolder && window.MutationObserver) {
+      new MutationObserver(function () {
+        window.clearTimeout(apgCapTimer);
+        apgCapTimer = window.setTimeout(apgResetCaptions, 550);
+      }).observe(apgHolder, { subtree: true, attributes: true, attributeFilter: ['class'] });
     }
-    pnav.querySelector('.apg-pnav-up').addEventListener('click', function () { pnavGo(-1); });
-    pnav.querySelector('.apg-pnav-down').addEventListener('click', function () { pnavGo(1); });
 
-    var pnavHolder = document.getElementById('showcase-holder');
-    if (pnavHolder && window.MutationObserver) {
-      new MutationObserver(pnavSyncName).observe(pnavHolder, {
-        subtree: true, attributes: true, attributeFilter: ['class']
-      });
-    }
-    var pnavTries = 0;
-    (function pnavInitSync() {
-      if (pnavSyncName()) return;
-      if (pnavTries++ < 30) window.setTimeout(pnavInitSync, 300);
-    })();
   }
 
   /* Año de copyright dinámico (con reserva estática del año en curso). */

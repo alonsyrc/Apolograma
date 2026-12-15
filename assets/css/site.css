@@ -692,106 +692,12 @@ html[data-apg-variant='iris'] body.apg-exit .apg-transition {
   body.page-id-167 .thumb-container {
     display: none !important;
   }
-  /* Portafolio móvil: botones propios ↑/nombre/↓ (site.js) en lugar de
-     las flechitas del tema de la esquina, que quedan ocultas. */
-  body.page-id-167 .swiper-button-prev,
-  body.page-id-167 .swiper-button-next {
-    display: none !important;
-  }
-  /* Sin captions en móvil: los títulos del tema se superponían como
-     textos fantasma (y con nombres largos se partían en dos líneas).
-     El subtítulo inferior (.showcase-subtitles-wrap) se conserva. */
-  body.page-id-167 .showcase-captions-wrap {
-    display: none !important;
-  }
-  /* El control va al centro de la pantalla: es el título y la navegación.
-     touch-action:none en todo el control: Safari no debe tomar los toques
-     como gesto de scroll/zoom/pull-to-refresh (fuera de #content-scroll
-     no lo cubría la regla general y el segundo toque "refrescaba"). */
-  .apg-portfolio-nav {
-    position: fixed;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 40;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    pointer-events: none;
-    touch-action: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-  /* Flechas separadas del nombre: el nombre es su propio enlace al
-     proyecto (táctil y visualmente independiente de los botones). */
-  .apg-pnav-up {
-    margin-bottom: 36px;
-  }
-  .apg-pnav-down {
-    margin-top: 36px;
-  }
-  .apg-pnav-btn {
-    pointer-events: auto;
-    touch-action: none;
-    width: 56px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.45);
-    background: rgba(10, 10, 10, 0.58);
-    color: #fff;
-  }
-  .apg-pnav-btn:active {
-    background: rgba(255, 255, 255, 0.28);
-  }
-  .apg-pnav-name {
-    pointer-events: auto;
-    touch-action: none;
-    /* Altura fija (la de 2 líneas): las flechas NO se mueven al cambiar
-       de proyecto, así un segundo toque en la misma posición sigue
-       cayendo en la flecha y no en el nombre-enlace. */
-    box-sizing: border-box;
-    min-height: 82px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: 'Oswald', sans-serif;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    font-size: clamp(20px, 5.6vw, 26px);
-    line-height: 1.2;
-    color: #fff;
-    text-align: center;
-    text-decoration: none;
-    max-width: 84vw;
-    padding: 14px 18px;
-    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75), 0 0 3px rgba(0, 0, 0, 0.7);
-    /* Señal de clicable: late en loop (1.0 → 1.15 → 1.0) mientras es el
-       proyecto activo, independiente de cualquier hover. Con reduced
-       motion la animación se apaga y queda la presión :active (0.92).
-       Con la propiedad `scale` para no interferir con otros transform. */
-    transition: scale 0.18s ease;
-    animation: apgPnavPop 1.6s ease-in-out infinite;
-  }
-  .apg-pnav-name:active {
-    scale: 0.92;
-  }
-  @keyframes apgPnavPop {
-    0% { scale: 1; }
-    45% { scale: 1.15; }
-    100% { scale: 1; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .apg-pnav-name {
-      animation: none !important;
-      transition: none;
-    }
-  }
+  /* Móvil como escritorio: captions y flechas del tema visibles
+     (el navegador propio ↑/nombre/↓ se retiró; el scroll ya funciona). */
+
 }
 
-/* Portafolio escritorio: el caption activo late en loop (1.0 → 1.15 →
+/* Portafolio escritorio: el caption activo late en loop (1.0 → 1.05 →
    1.0) mientras es el activo, independientemente del hover; al dejar de
    serlo la animación se retira y vuelve a 1. `scale` no pisa los
    translate que el tema anima por GSAP. */
@@ -804,7 +710,7 @@ body.page-id-167 .showcase-captions-wrap .swiper-pagination-bullet-active .title
 }
 @keyframes apgActiveTitlePop {
   0% { scale: 1; }
-  45% { scale: 1.15; }
+  45% { scale: 1.05; }
   100% { scale: 1; }
 }
 @media (prefers-reduced-motion: reduce) {

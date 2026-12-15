@@ -681,17 +681,21 @@
     window.addEventListener('pageshow', function (e) {
       if (!e.persisted) return;
       window.clearTimeout(ptNavTimer);
-      // En el portafolio NO se recarga: el reload forzado se sentía como
-      // "la página se refresca sola" al volver de un proyecto. Ahí basta
-      // el reset manual de abajo (Swiper se reanuda tal cual quedó).
+      // En el portafolio NO se recarga ni se reproduce la entrada: el
+      // reload forzado se sentía como "la página se refresca sola" al
+      // volver de un proyecto, y re-correr enterReveal dependía de que
+      // rAF/timer despertaran tras el bfcache (en iOS quedaban a medias:
+      // overlay visible bloqueando toques y ya no se podía entrar a otro
+      // proyecto). Reset seco e inmediato: overlay fuera, estado listo.
       if (document.body.classList.contains('page-id-167')) {
+        window.clearTimeout(entryTimer);
+        entryTimer = null;
         document.body.classList.remove('apg-enter', 'apg-covered', 'apg-exit');
-        document.documentElement.classList.add('apg-init');
-        overlay.style.display = 'flex';
+        document.documentElement.classList.remove('apg-init');
+        overlay.style.display = 'none';
         ptBusy = false;
-        entryDone = false;
         entering = false;
-        enterReveal();
+        entryDone = true;
         return;
       }
       try {

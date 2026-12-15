@@ -106,6 +106,61 @@
       }).observe(apgHolder, { subtree: true, attributes: true, attributeFilter: ['class'] });
     }
 
+    /* En móvil el único acceso a un proyecto es el caption activo que late:
+       al tocar .no-stroked .swiper-pagination-bullet-active .title se toma el
+       href del slide activo y se navega con la transición del sitio. Si el
+       usuario arrastra verticalmente sobre el caption, se pasa el swipe a
+       Swiper sin abrir el proyecto. */
+    function activeShowcaseHref() {
+      var activeSlide = document.querySelector('#showcase-slider .swiper-slide-active');
+      var link = activeSlide && activeSlide.querySelector('a.title');
+      return link ? link.getAttribute('href') : null;
+    }
+    var capTouch = null;
+    var capLastNavTap = 0;
+    document.addEventListener('touchstart', function (e) {
+      var t = e.target && e.target.closest &&
+        e.target.closest('.showcase-captions-wrap.no-stroked .swiper-pagination-bullet-active .title');
+      if (!t || !e.touches || !e.touches[0]) { capTouch = null; return; }
+      capTouch = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+    }, { passive: true, capture: true });
+    document.addEventListener('touchend', function (e) {
+      if (!capTouch) return;
+      var start = capTouch;
+      capTouch = null;
+      var touch = e.changedTouches && e.changedTouches[0];
+      if (!touch) return;
+      var dx = touch.clientX - start.x;
+      var dy = touch.clientY - start.y;
+      if (Math.hypot(dx, dy) >= 12) {
+        if (Math.abs(dy) >= 28) {
+          var sw = document.querySelector('.swiper-container') && document.querySelector('.swiper-container').swiper;
+          if (sw) { if (dy < 0) sw.slideNext(); else sw.slidePrev(); }
+        }
+        return;
+      }
+      var href = activeShowcaseHref();
+      if (!href) return;
+      capLastNavTap = Date.now();
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof window.__apgNavigate === 'function') window.__apgNavigate(href);
+      else window.location.href = href;
+    }, { passive: false, capture: true });
+    document.addEventListener('touchcancel', function () { capTouch = null; }, { passive: true, capture: true });
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest &&
+        e.target.closest('.showcase-captions-wrap.no-stroked .swiper-pagination-bullet-active .title');
+      if (!t) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (Date.now() - capLastNavTap < 600) return;
+      var href = activeShowcaseHref();
+      if (!href) return;
+      if (typeof window.__apgNavigate === 'function') window.__apgNavigate(href);
+      else window.location.href = href;
+    }, true);
+
   }
 
   /* Año de copyright dinámico (con reserva estática del año en curso). */
@@ -599,10 +654,36 @@
     return p.replace(/\/index\.html$/, '/').replace(/\/?$/, '/');
   }
 
+  function apgNavigate(href) {
+    if (!href || ptBusy) return;
+    if (!overlay || prefersReducedMotion) {
+      window.location.href = href;
+      return;
+    }
+    // Clic durante la entrada: se termina la entrada al instante y se
+    // sale limpio (sin timers viejos escondiendo el overlay a mitad).
+    if (entering && finishEntry) finishEntry();
+    ptBusy = true;
+    document.documentElement.setAttribute('data-apg-variant', pickVariant());
+    overlay.style.display = 'flex';
+    document.body.classList.add('apg-enter');
+    void overlay.offsetWidth;
+    document.body.classList.add('apg-covered');
+    ptNavTimer = window.setTimeout(function () { window.location.href = href; }, 1500);
+  }
+  window.__apgNavigate = apgNavigate;
+
   document.querySelectorAll('a[href]').forEach(function (a) {
     a.addEventListener('click', function (e) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       if (a.target === '_blank' || a.hasAttribute('download')) return;
+      // En móvil /portafolio/, el link invisible dentro de cada slide no debe
+      // navegar: la única entrada válida es el caption activo que late.
+      if (apgCoarsePointer && document.body.classList.contains('page-id-167') &&
+          a.closest && a.closest('#showcase-slider')) {
+        e.preventDefault();
+        return;
+      }
       var href = a.getAttribute('href');
       if (!href || href.charAt(0) === '#') return;
       var url;
@@ -619,17 +700,8 @@
       // del navegador navegaba al instante y ganaba al temporizador).
       if (ptBusy) { e.preventDefault(); return; }
       if (!overlay || prefersReducedMotion) return;
-      // Clic durante la entrada: se termina la entrada al instante y se
-      // sale limpio (sin timers viejos escondiendo el overlay a mitad).
-      if (entering && finishEntry) finishEntry();
       e.preventDefault();
-      ptBusy = true;
-      document.documentElement.setAttribute('data-apg-variant', pickVariant());
-      overlay.style.display = 'flex';
-      document.body.classList.add('apg-enter');
-      void overlay.offsetWidth;
-      document.body.classList.add('apg-covered');
-      ptNavTimer = window.setTimeout(function () { window.location.href = href; }, 1500);
+      apgNavigate(href);
     });
   });
 
@@ -678,6 +750,9 @@
     // del tema y WebGL a medio estado) y la navegación se queda muerta.
     // Solución fiable: recargar limpio una vez (con guarda anti-bucle); la
     // carga fresca ya reproduce la entrada octogonal por el flujo normal.
+    window.addEventListener('pagehide', function () {
+      window.clearTimeout(ptNavTimer);
+    });
     window.addEventListener('pageshow', function (e) {
       if (!e.persisted) return;
       window.clearTimeout(ptNavTimer);
@@ -690,9 +765,26 @@
       if (document.body.classList.contains('page-id-167')) {
         window.clearTimeout(entryTimer);
         entryTimer = null;
-        document.body.classList.remove('apg-enter', 'apg-covered', 'apg-exit');
+        document.body.classList.remove(
+          'apg-enter', 'apg-covered', 'apg-exit',
+          'load-project-page', 'load-project-page-carousel',
+          'load-next-project', 'load-next-page', 'show-loader', 'scale-up'
+        );
         document.documentElement.classList.remove('apg-init');
         overlay.style.display = 'none';
+        var tilt = document.getElementById('showcase-tilt');
+        if (tilt) tilt.classList.remove('disabled');
+        document.querySelectorAll(
+          '.showcase-captions-wrap, .arrows-wrap, .footer-middle, .socials-wrap, #main, #footer-container, #header-container'
+        ).forEach(function (el) {
+          el.style.opacity = '';
+        });
+        var sc = document.querySelector('.swiper-container');
+        var sw = sc && sc.swiper;
+        if (sw) {
+          sw.update();
+          if (typeof window.__apgShowcaseSync === 'function') window.__apgShowcaseSync();
+        }
         ptBusy = false;
         entering = false;
         entryDone = true;

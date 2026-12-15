@@ -1916,6 +1916,7 @@ Function Showcase
 			};
 							
 			var swiper = new Swiper(".swiper-container", swiperOptions);
+			window.__apgShowcaseSync = function () { syncShowcaseImages(swiper); };
 			
 			if (typeof WheelIndicator === 'function') { var indicator = new WheelIndicator({ elem: document.querySelector('.swiper-container'), callback: function(e){ if(e.direction == 'up') swiper.slidePrev(); else swiper.slideNext(); } }); } else { (function(){ var el = document.querySelector('.swiper-container'); if (!el) return; var lock = false; el.addEventListener('wheel', function(ev){ if (lock || Math.abs(ev.deltaY) < 4) return; lock = true; window.setTimeout(function(){ lock = false; }, 700); if (ev.deltaY < 0) swiper.slidePrev(); else swiper.slideNext(); }, { passive: true }); })(); } // Apolograma limpieza: wheel nativo sin wheel-indicator.js
 			

@@ -335,7 +335,8 @@ html.apg-init .apg-transition { visibility: visible; pointer-events: auto; }
 html.apg-init .apg-panel { transform: translateY(0); }
 html.apg-init .apg-label { opacity: 1; transform: scale(1); }
 
-body.apg-exit .apg-transition { visibility: visible; }
+body.apg-exit .apg-transition,
+html.apg-init body.apg-exit .apg-transition { visibility: visible; pointer-events: none; }
 body.apg-exit .apg-panel {
   transform: translateY(-101%);
   transition: transform 0.75s cubic-bezier(0.76, 0, 0.24, 1);
@@ -703,6 +704,28 @@ html[data-apg-variant='iris'] body.apg-exit .apg-transition {
   body.page-id-167 .showcase-captions-wrap {
     padding-left: 20px;
     padding-right: 20px;
+  }
+  /* Móvil: el caption activo que late es la ÚNICA manera de entrar a un
+     proyecto. Se desactivan los clics en los <a> invisibles de las slides y
+     en las captions vecinas/stroked; solo el .title activo recibe toques. */
+  body.page-id-167 #showcase-slider .swiper-slide a.title,
+  body.page-id-167 #showcase-slider .swiper-slide .outer,
+  body.page-id-167 #showcase-slider .swiper-slide .inner {
+    pointer-events: none !important;
+  }
+  body.page-id-167 .showcase-captions-wrap.no-stroked {
+    z-index: 105;
+  }
+  body.page-id-167 .showcase-captions-wrap .swiper-pagination-bullet,
+  body.page-id-167 .showcase-captions-wrap .title,
+  body.page-id-167 .showcase-captions-wrap.stroked .swiper-pagination-bullet-active .title {
+    pointer-events: none !important;
+  }
+  body.page-id-167 .showcase-captions-wrap.no-stroked .swiper-pagination-bullet-active .title {
+    pointer-events: auto !important;
+    cursor: pointer;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
 }

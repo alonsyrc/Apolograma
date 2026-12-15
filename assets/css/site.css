@@ -693,17 +693,31 @@ html[data-apg-variant='iris'] body.apg-exit .apg-transition {
     display: none !important;
   }
   /* Móvil como escritorio: captions y flechas del tema visibles
-     (el navegador propio ↑/nombre/↓ se retiró; el scroll ya funciona). */
+     (el navegador propio ↑/nombre/↓ se retiró; el scroll ya funciona).
+     Fuente acotada y padding lateral menor para que el título más
+     largo quepa en una línea. Especificidad extra (html) para ganarle
+     a la regla global de escritorio que va después en el archivo. */
+  html body.page-id-167 .showcase-captions-wrap .title {
+    font-size: clamp(20px, 5.5vw, 34px);
+  }
+  body.page-id-167 .showcase-captions-wrap {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
 
 }
 
 /* Portafolio escritorio: el caption activo late en loop (1.0 → 1.05 →
    1.0) mientras es el activo, independientemente del hover; al dejar de
    serlo la animación se retira y vuelve a 1. `scale` no pisa los
-   translate que el tema anima por GSAP. */
+   translate que el tema anima por GSAP.
+   Una sola línea siempre (nowrap + fuente acotada al ancho): un título de
+   2 renglones mide el doble y se encimaba con el vecino en su slot. */
 body.page-id-167 .showcase-captions-wrap .title {
   transition: scale 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   transform-origin: left center;
+  white-space: nowrap;
+  font-size: min(66px, 5.9vw);
 }
 body.page-id-167 .showcase-captions-wrap .swiper-pagination-bullet-active .title {
   animation: apgActiveTitlePop 1.6s ease-in-out infinite;
@@ -718,6 +732,34 @@ body.page-id-167 .showcase-captions-wrap .swiper-pagination-bullet-active .title
     transition: none;
     animation: none !important;
   }
+}
+
+/* Sin números junto al título del proyecto en el portafolio (el span
+   .counter que el tema renderiza tras cada título). */
+body.page-id-167 .showcase-captions-wrap .title .counter {
+  display: none !important;
+}
+
+/* Anti-fantasmas (blindaje): solo el activo y sus vecinos inmediatos
+   (±1 en sólido/subtítulos, ±2 en stroked) pueden verse jamás. El tema
+   deja opacidad inline en títulos viejos al saltar/scrollear rápido;
+   esta guarda por clases de la paginación los oculta siempre, sin
+   depender de la limpieza JS ni del estado de los tweens. */
+body.page-id-167 .showcase-captions-wrap .swiper-pagination-bullet .title,
+body.page-id-167 .showcase-subtitles-wrap .swiper-pagination-bullet .subtitle {
+  visibility: hidden !important;
+}
+body.page-id-167 .showcase-captions-wrap .swiper-pagination-bullet-active .title,
+body.page-id-167 .showcase-captions-wrap .swiper-pagination-bullet-active + .swiper-pagination-bullet .title,
+body.page-id-167 .showcase-captions-wrap .swiper-pagination-bullet:has(+ .swiper-pagination-bullet-active) .title,
+body.page-id-167 .showcase-subtitles-wrap .swiper-pagination-bullet-active .subtitle,
+body.page-id-167 .showcase-subtitles-wrap .swiper-pagination-bullet-active + .swiper-pagination-bullet .subtitle,
+body.page-id-167 .showcase-subtitles-wrap .swiper-pagination-bullet:has(+ .swiper-pagination-bullet-active) .subtitle {
+  visibility: visible !important;
+}
+body.page-id-167 .showcase-captions-wrap.stroked .swiper-pagination-bullet-active + .swiper-pagination-bullet + .swiper-pagination-bullet .title,
+body.page-id-167 .showcase-captions-wrap.stroked .swiper-pagination-bullet:has(+ .swiper-pagination-bullet + .swiper-pagination-bullet-active) .title {
+  visibility: visible !important;
 }
 
 /* Behance: el bloque "Ver el proyecto en Behance" quedaba tapado por

@@ -49,6 +49,8 @@
         var act = -1;
         bullets.forEach(function (b, i) { if (b.classList.contains('swiper-pagination-bullet-active')) act = i; });
         if (act < 0) return;
+        var actTitle = bullets[act].querySelector('.title');
+        var step = (actTitle && actTitle.offsetHeight) || stepH;
         bullets.forEach(function (b, i) {
           var t = b.querySelector('.title');
           if (!t) return;
@@ -58,10 +60,10 @@
           t.style.webkitTransform = '';
           var y = null;
           if (rel === 0) y = 0;
-          else if (rel === -1) y = -stepH;
-          else if (rel === 1) y = stepH;
-          else if (stroked && rel === -2) y = -2 * stepH;
-          else if (stroked && rel === 2) y = 2 * stepH;
+          else if (rel === -1) y = -step;
+          else if (rel === 1) y = step;
+          else if (stroked && rel === -2) y = -2 * step;
+          else if (stroked && rel === 2) y = 2 * step;
           if (y !== null) {
             t.style.transform = 'translate3d(0px,' + y + 'px,0px)';
             t.style.webkitTransform = t.style.transform;
